@@ -287,6 +287,8 @@ describe("admin Report view labels", () => {
     expect(page).toContain("Sold vs Opportunity");
     expect(page).toContain("axisMoney");
     expect(page).toContain("'$' + kText + 'K'");
+    expect(page).not.toContain("segmentValueLabels");
+    expect(page).not.toContain("fillText");
     expect(page).not.toContain("Revenue per Session");
     expect(page).not.toContain("Cumulative Annual Revenue");
     expect(page).not.toContain("Expected Fill Rate");

@@ -720,32 +720,6 @@ import workshop from "../data/workshop.json";
       };
     }
 
-    function segmentValueLabels() {
-      return {
-        id: 'segmentValueLabels',
-        afterDatasetsDraw: function(chart) {
-          var ctx = chart.ctx;
-          chart.data.datasets.forEach(function(dataset, datasetIndex) {
-            var meta = chart.getDatasetMeta(datasetIndex);
-            meta.data.forEach(function(bar, index) {
-              var value = dataset.data[index];
-              if (!value) return;
-              var props = bar.getProps(['x', 'y', 'base'], true);
-              var height = Math.abs(props.base - props.y);
-              if (height < 16) return;
-              ctx.save();
-              ctx.fillStyle = '#ffffff';
-              ctx.font = '600 10px sans-serif';
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillText(money(value), props.x, (props.y + props.base) / 2);
-              ctx.restore();
-            });
-          });
-        }
-      };
-    }
-
     function renderCharts(data) {
       var sessions = data.sessions || [];
       var labels = sessions.map(function(s) { return shortDate(s.date); });
@@ -767,8 +741,7 @@ import workshop from "../data/workshop.json";
             maintainAspectRatio: false,
             plugins: { legend: chartLegend() },
             scales: moneyAxis(true)
-          },
-          plugins: [segmentValueLabels()]
+          }
         });
       }
 
