@@ -8,6 +8,7 @@ import {
   yearSoldOpportunity,
 } from "../src/lib/report-charts";
 import { SAMPLE_REPORT_SESSIONS, sampleReport } from "../src/lib/report-sample";
+import { aggregateReportMetrics } from "../src/lib/report-metrics";
 import type { SessionStat } from "../src/lib/report-forecast";
 
 function stat(over: Partial<SessionStat> = {}): SessionStat {
@@ -136,5 +137,41 @@ describe("sample report", () => {
     expect(december.refundCount).toBe(1);
     expect(split.soldSeats).toBe(december.sold);
     expect(split.soldSeats).not.toBe(december.sold + december.refundCount);
+  });
+
+  it("fails if Jordan Hale's refunded ticket is still in Sample sold or revenue", () => {
+    const report = sampleReport();
+    const december = report.sessions.find((s) => s.productId === "sample_dec")!;
+    const refund = report.refunds.find((row) => row.attendeeName === "Jordan Hale");
+    const metrics = aggregateReportMetrics(report.sessions, report.refunds);
+    const paidAch = 9;
+    const paidCard = 4;
+    const netRevenue = paidAch * 950 + paidCard * 979;
+    const refundedGross = 10 * 950 + 4 * 979;
+
+    expect(refund).toBeTruthy();
+    expect(refund?.amount).toBe(950);
+    expect(refund?.sessionDate).toBe("Dec 10, 2026");
+
+    expect(december.sold).toBe(13);
+    expect(december.sold).not.toBe(14);
+    expect(december.achCount).toBe(paidAch);
+    expect(december.cardCount).toBe(paidCard);
+    expect(december.achCount + december.cardCount).toBe(december.sold);
+    expect(december.remaining).toBe(27);
+
+    expect(december.achRevenue).toBe(paidAch * 950);
+    expect(december.cardRevenue).toBe(paidCard * 979);
+    expect(december.revenue).toBe(netRevenue);
+    expect(december.revenue).not.toBe(refundedGross);
+    expect(december.revenue).toBe(december.achRevenue + december.cardRevenue);
+
+    const signups = report.sessions.reduce((sum, session) => sum + session.sold, 0);
+    const totalRevenue = report.sessions.reduce((sum, session) => sum + session.revenue, 0);
+    expect(metrics.signups).toBe(signups);
+    expect(metrics.totalRevenue).toBe(totalRevenue);
+    expect(metrics.signups).not.toBe(signups - december.sold + 14);
+    expect(metrics.totalRevenue).not.toBe(totalRevenue - december.revenue + refundedGross);
+    expect(sessionSoldOpportunity(december).soldSeats).toBe(13);
   });
 });

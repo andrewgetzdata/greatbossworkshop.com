@@ -105,8 +105,9 @@ export const SAMPLE_REPORT_SESSIONS: SessionStat[] = [
     dateDisplay: "Dec 10, 2026",
     location: "Columbus, OH",
     maxSeats: 40,
-    sold: 14,
-    achCount: 10,
+    // 10 ACH + 4 card paid; Jordan Hale's $950 ACH ticket was refunded.
+    sold: 13,
+    achCount: 9,
     cardCount: 4,
     refundCount: 1,
     refundAmount: 950,
