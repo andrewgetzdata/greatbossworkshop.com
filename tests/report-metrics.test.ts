@@ -203,9 +203,17 @@ describe("aggregateReportMetrics", () => {
     expect(byLabel[REPORT_LABELS.netRevenue].display).toBe(formatReportMoney(metrics.netRevenue));
 
     expect(byLabel[REPORT_LABELS.fullSellout].value).toBe(metrics.fullSellout);
-    expect(byLabel[REPORT_LABELS.projected].value).toBe(
-      forecastYear([past, future]).projected,
-    );
+  });
+
+  it("uses the revised chart titles and drops the old forecast labels", () => {
+    expect(REPORT_LABELS.revenueSourceBreakdown).toBe("Revenue source breakdown");
+    expect(REPORT_LABELS.monthlyRevenue).toBe("Monthly Revenue");
+    expect(REPORT_LABELS.sold).toBe("Sold");
+    expect(REPORT_LABELS.opportunity).toBe("Opportunity");
+    expect(REPORT_LABELS.sampleYear).toBe("Sample");
+    expect(Object.values(REPORT_LABELS)).not.toContain("Revenue per Session");
+    expect(Object.values(REPORT_LABELS)).not.toContain("Cumulative Annual Revenue");
+    expect(Object.values(REPORT_LABELS)).not.toContain("Projected");
   });
 
   it("does not let a sold-out room at card prices masquerade as the ACH ceiling", () => {
@@ -271,5 +279,20 @@ describe("admin Report view labels", () => {
     expect(report).not.toMatch(/#fbbf24/i);
     expect(report).not.toMatch(/#d4a843/i);
     expect(report).not.toMatch(/#3b82f6/i);
+  });
+
+  it("locks the revised chart titles, $K axis, and Sample / 2027 pills", () => {
+    expect(page).toContain("Revenue source breakdown");
+    expect(page).toContain("Monthly Revenue");
+    expect(page).toContain("Sold vs Opportunity");
+    expect(page).toContain("axisMoney");
+    expect(page).toContain("'$' + kText + 'K'");
+    expect(page).not.toContain("Revenue per Session");
+    expect(page).not.toContain("Cumulative Annual Revenue");
+    expect(page).not.toContain("Expected Fill Rate");
+    expect(page).toContain("visibleReportYears");
+    expect(page).toContain("n >= 2027");
+    expect(page).toContain("'sample'");
+    expect(page).toContain("Sample");
   });
 });

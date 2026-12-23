@@ -5,6 +5,8 @@ import {
   aggregateReportMetrics,
   formatReportMoney,
 } from "../src/lib/report-metrics";
+import { yearSoldOpportunity } from "../src/lib/report-charts";
+import { sampleReport } from "../src/lib/report-sample";
 import type { SessionStat } from "../src/lib/report-forecast";
 
 function loadAdminScript() {
@@ -406,18 +408,21 @@ describe("admin sign-in load path", () => {
     );
     await exporting;
 
-    const loading = page.api.loadReport(2026);
+    const loading = page.api.loadReport(2027);
     await Promise.resolve();
-    expect(page.fetches[3]).toBe("/api/report?key=secret&year=2026");
-    page.pending[3].resolve(jsonResponse(200, { availableYears: [2026], sessions: [], refunds: [] }));
+    expect(page.fetches[3]).toBe("/api/report?key=secret&year=2027");
+    page.pending[3].resolve(jsonResponse(200, { availableYears: [2025, 2026, 2027], sessions: [], refunds: [] }));
     await loading;
-    expect(page.elements.get("annual-btn")!.getAttribute("data-year")).toBe("2026");
-    expect(page.elements.get("report-years")!.innerHTML).toContain("2026");
-    expect(page.elements.get("report-body")!.innerHTML).toContain("No sessions in 2026");
+    expect(page.elements.get("annual-btn")!.getAttribute("data-year")).toBe("2027");
+    expect(page.elements.get("report-years")!.innerHTML).toContain("Sample");
+    expect(page.elements.get("report-years")!.innerHTML).toContain("2027");
+    expect(page.elements.get("report-years")!.innerHTML).not.toContain("2025");
+    expect(page.elements.get("report-years")!.innerHTML).not.toContain("2026");
+    expect(page.elements.get("report-body")!.innerHTML).toContain("No sessions in 2027");
 
     const annual = page.api.downloadAnnual();
     await Promise.resolve();
-    expect(page.fetches[4]).toBe("/api/attendees?key=secret&format=annual&year=2026");
+    expect(page.fetches[4]).toBe("/api/attendees?key=secret&format=annual&year=2027");
     page.pending[4].resolve(
       jsonResponse(200, "Class,Date\r\n", { "content-type": "text/csv; charset=utf-8" }),
     );
@@ -467,8 +472,9 @@ describe("admin sign-in load path", () => {
       },
     ];
     const metrics = aggregateReportMetrics(reportSessions, [{ amount: 950 }]);
-    expect(metrics.projected).not.toBe(metrics.fullSellout);
-    expect(metrics.projected).not.toBe(metrics.totalRevenue);
+    const split = yearSoldOpportunity(reportSessions);
+    expect(split.sold + split.opportunity).toBe(split.capacityValue);
+    expect(split.capacityValue).toBe(25 * 950 + 25 * 950);
     expect(metrics.netRevenue).toBe(metrics.totalRevenue);
 
     const page = boot();
@@ -478,11 +484,11 @@ describe("admin sign-in load path", () => {
     page.pending[0].resolve(jsonResponse(200, { ready: true, sessions: [session] }));
     await done;
 
-    const loading = page.api.loadReport(2026);
+    const loading = page.api.loadReport(2027);
     await Promise.resolve();
     page.pending[1].resolve(
       jsonResponse(200, {
-        availableYears: [2026],
+        availableYears: [2025, 2026, 2027],
         refunds: [{ amount: 950 }],
         sessions: reportSessions,
       }),
@@ -501,10 +507,50 @@ describe("admin sign-in load path", () => {
     expect(html).toContain(REPORT_LABELS.netRevenue);
     expect(html).toContain(formatReportMoney(metrics.netRevenue));
     expect(html).toContain(REPORT_LABELS.fullSellout);
-    expect(html).toContain(formatReportMoney(metrics.fullSellout));
-    expect(html).toContain(REPORT_LABELS.projected);
-    expect(html).toContain(formatReportMoney(metrics.projected));
+    expect(html).toContain(formatReportMoney(split.capacityValue));
+    expect(html).toContain(REPORT_LABELS.opportunity);
+    expect(html).toContain(formatReportMoney(split.opportunity));
+    expect(html).toContain(REPORT_LABELS.revenueSourceBreakdown);
+    expect(html).toContain(REPORT_LABELS.monthlyRevenue);
+    expect(html).not.toContain("Projected");
     expect(html).not.toContain(formatReportMoney(metrics.totalRevenue - metrics.refundTotal));
+    expect(page.elements.get("report-years")!.innerHTML).toContain("Sample");
+    expect(page.elements.get("report-years")!.innerHTML).toContain("2027");
+    expect(page.elements.get("report-years")!.innerHTML).not.toContain(">2025<");
+    expect(page.elements.get("report-years")!.innerHTML).not.toContain(">2026<");
+  });
+
+  it("loads Sample separately from the first real year, 2027", async () => {
+    const page = boot();
+    page.elements.get("password")!.value = "secret";
+    const done = page.api.login();
+    await Promise.resolve();
+    page.pending[0].resolve(jsonResponse(200, { ready: true, sessions: [session] }));
+    await done;
+
+    const sample = sampleReport([2025, 2026]);
+    const loadingSample = page.api.loadReport("sample");
+    await Promise.resolve();
+    expect(page.fetches[1]).toBe("/api/report?key=secret&year=sample");
+    page.pending[1].resolve(jsonResponse(200, sample));
+    await loadingSample;
+
+    const years = page.elements.get("report-years")!.innerHTML;
+    expect(years).toContain("Sample");
+    expect(years).toContain("2027");
+    expect(years).not.toContain("2025");
+    expect(years).not.toContain("2026");
+    expect(page.elements.get("report-body")!.innerHTML).toContain("Revenue source breakdown");
+    expect(page.elements.get("report-body")!.innerHTML).toContain("Monthly Revenue");
+    expect(page.elements.get("annual-btn")!.disabled).toBe(true);
+
+    const loadingReal = page.api.loadReport(2027);
+    await Promise.resolve();
+    expect(page.fetches[2]).toBe("/api/report?key=secret&year=2027");
+    page.pending[2].resolve(jsonResponse(200, { availableYears: ["sample", 2027], sessions: [], refunds: [] }));
+    await loadingReal;
+    expect(page.elements.get("report-body")!.innerHTML).toContain("No sessions in 2027");
+    expect(page.elements.get("annual-btn")!.disabled).toBe(false);
   });
 
   it("keeps the annual download on the report view for the chart year", () => {

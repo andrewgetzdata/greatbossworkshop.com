@@ -1,4 +1,6 @@
+import { isSampleReportYear, reportYearPills } from "../../src/lib/report-charts.js";
 import { emptySessionPaymentStats, recordCompletedCheckout } from "../../src/lib/report-metrics.js";
+import { sampleReport } from "../../src/lib/report-sample.js";
 import { stripe, getAllWorkshopSessions } from "./lib/stripe.js";
 
 export async function handler(event: {
@@ -16,9 +18,17 @@ export async function handler(event: {
     return { statusCode: 401, body: JSON.stringify({ error: "Unauthorized" }) };
   }
 
-  const year = event.queryStringParameters?.year || new Date().getFullYear().toString();
+  const year = event.queryStringParameters?.year || "sample";
 
   try {
+    if (isSampleReportYear(year)) {
+      return {
+        statusCode: 200,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sampleReport()),
+      };
+    }
+
     const sessions = await getAllWorkshopSessions(year);
 
     const sessionStats: Record<string, ReturnType<typeof emptySessionPaymentStats>> = {};
@@ -101,10 +111,10 @@ export async function handler(event: {
         if (!isNaN(y)) yearSet.add(y);
       }
     }
-    const availableYears = Array.from(yearSet).sort((a, b) => a - b);
+    const availableYears = reportYearPills(Array.from(yearSet));
 
     const result = {
-      year: parseInt(year, 10),
+      year: Number.parseInt(year, 10),
       sessions: sessions.map((s) => {
         const stats = sessionStats[s.productId];
         return {

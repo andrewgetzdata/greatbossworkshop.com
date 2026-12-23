@@ -68,7 +68,7 @@ import workshop from "../data/workshop.json";
       border-color: var(--report-navy);
       color: white;
     }
-    .report-year:focus-visible, #annual-btn:focus-visible, .report-retry:focus-visible, #fill-rate-input:focus-visible {
+    .report-year:focus-visible, #annual-btn:focus-visible, .report-retry:focus-visible {
       outline: none;
       box-shadow: 0 0 0 2px white, 0 0 0 4px var(--report-orange);
     }
@@ -163,23 +163,6 @@ import workshop from "../data/workshop.json";
     }
     .report-chart-canvas { height: 280px; }
     .report-chart-canvas.is-tall { height: 300px; }
-    .report-fill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--report-navy-gray);
-      font-weight: 500;
-    }
-    #fill-rate-input {
-      width: 64px;
-      padding: 6px 10px;
-      border: 1px solid var(--report-blue-gray);
-      border-radius: 8px;
-      font-size: 14px;
-      color: var(--report-navy);
-      background: white;
-    }
     .report-status {
       display: flex;
       flex-direction: column;
@@ -323,10 +306,9 @@ import workshop from "../data/workshop.json";
     var reportMode = false;
     var revenueChart = null;
     var signupsChart = null;
-    var forecastChart = null;
+    var monthlyChart = null;
     var forecastBarChart = null;
-    var currentReportData = null;
-    var currentYear = new Date().getFullYear();
+    var currentYear = 'sample';
 
     if (adminKey) showDashboard();
 
@@ -492,13 +474,36 @@ import workshop from "../data/workshop.json";
       }
     }
 
+    function isSampleYear(year) {
+      return String(year).toLowerCase() === 'sample';
+    }
+
+    function yearLabel(year) {
+      return isSampleYear(year) ? 'Sample' : String(year);
+    }
+
+    function visibleReportYears(years) {
+      var real = [];
+      (years || []).forEach(function(y) {
+        if (isSampleYear(y)) return;
+        var n = parseInt(y, 10);
+        if (!isNaN(n) && n >= 2027 && real.indexOf(n) === -1) real.push(n);
+      });
+      if (real.indexOf(2027) === -1) real.push(2027);
+      real.sort(function(a, b) { return a - b; });
+      return ['sample'].concat(real);
+    }
+
     function syncAnnualDownload(year) {
       var btn = document.getElementById('annual-btn');
       if (!btn) return;
-      var label = 'Download ' + year + ' annual report';
+      var sample = isSampleYear(year);
+      var label = sample ? 'Annual report is available for a real year' : ('Download ' + year + ' annual report');
       btn.setAttribute('data-year', String(year));
       btn.title = label;
       btn.setAttribute('aria-label', label);
+      btn.disabled = sample;
+      btn.style.opacity = sample ? '0.6' : '1';
     }
 
     function money(n) {
@@ -506,12 +511,29 @@ import workshop from "../data/workshop.json";
       return sign + '$' + Math.abs(n).toLocaleString('en-US');
     }
 
+    function axisMoney(n) {
+      var sign = n < 0 ? '-' : '';
+      var abs = Math.abs(n);
+      if (abs >= 1000000) {
+        var millions = abs / 1000000;
+        var mText = millions === Math.round(millions) ? String(millions) : String(Math.round(millions * 10) / 10);
+        return sign + '$' + mText + 'M';
+      }
+      if (abs >= 1000) {
+        var thousands = abs / 1000;
+        var kText = thousands === Math.round(thousands) ? String(thousands) : String(Math.round(thousands * 10) / 10);
+        return sign + '$' + kText + 'K';
+      }
+      return sign + '$' + abs;
+    }
+
     function reportStatus(title, detail, retryYear) {
       var html = '<div class="report-status">';
       if (title) html += '<p class="report-status-title">' + title + '</p>';
       if (detail) html += '<p>' + detail + '</p>';
       if (retryYear) {
-        html += '<button type="button" class="report-retry" onclick="loadReport(' + retryYear + ')">Try again</button>';
+        var retryArg = isSampleYear(retryYear) ? "'sample'" : retryYear;
+        html += '<button type="button" class="report-retry" onclick="loadReport(' + retryArg + ')">Try again</button>';
       }
       html += '</div>';
       return html;
@@ -521,16 +543,15 @@ import workshop from "../data/workshop.json";
       currentYear = year;
       syncAnnualDownload(year);
       var body = document.getElementById('report-body');
-      if (body) body.innerHTML = reportStatus('Loading ' + year + ' report\u2026', 'Pulling session revenue, signups, and capacity.');
+      if (body) body.innerHTML = reportStatus('Loading ' + yearLabel(year) + ' report\u2026', 'Pulling session revenue, signups, and capacity.');
       try {
-        var res = await fetch('/api/report?key=' + encodeURIComponent(adminKey) + '&year=' + year);
+        var res = await fetch('/api/report?key=' + encodeURIComponent(adminKey) + '&year=' + encodeURIComponent(year));
         if (res.status === 401) { logout(); return; }
         if (!res.ok) throw new Error('report request failed');
         var data = await res.json();
-        currentReportData = data;
         renderReport(data);
       } catch (e) {
-        if (body) body.innerHTML = reportStatus('Couldn\u2019t load the ' + year + ' report', 'Check your connection and try again.', year);
+        if (body) body.innerHTML = reportStatus('Couldn\u2019t load the ' + yearLabel(year) + ' report', 'Check your connection and try again.', year);
       }
     }
 
@@ -538,15 +559,16 @@ import workshop from "../data/workshop.json";
       var yearsEl = document.getElementById('report-years');
       var body = document.getElementById('report-body');
       var yearsHtml = '';
-      (data.availableYears || []).forEach(function(y) {
-        var isActive = y === currentYear;
-        yearsHtml += '<button type="button" class="report-year' + (isActive ? ' is-active' : '') + '" onclick="loadReport(' + y + ')">' + y + '</button>';
+      visibleReportYears(data.availableYears).forEach(function(y) {
+        var isActive = String(y) === String(currentYear);
+        var clickArg = isSampleYear(y) ? "'sample'" : y;
+        yearsHtml += '<button type="button" class="report-year' + (isActive ? ' is-active' : '') + '" onclick="loadReport(' + clickArg + ')">' + yearLabel(y) + '</button>';
       });
       if (yearsEl) yearsEl.innerHTML = yearsHtml;
 
       var sessions = data.sessions || [];
       if (sessions.length === 0) {
-        if (body) body.innerHTML = reportStatus('No sessions in ' + currentYear, 'Sessions appear here once workshop dates are created in Stripe.');
+        if (body) body.innerHTML = reportStatus('No sessions in ' + yearLabel(currentYear), 'Sessions appear here once workshop dates are created in Stripe.');
         return;
       }
 
@@ -564,7 +586,7 @@ import workshop from "../data/workshop.json";
       var refunds = data.refunds || [];
       var refundCount = refunds.length;
       var netRevenue = totalRevenue;
-      var forecast = yearForecastFromSessions(sessions, 90);
+      var yearSplit = yearSoldOpportunity(sessions);
 
       var html = '';
       html += '<div class="report-section-head"><h3 class="report-section-title">Session Revenue + Signups</h3></div>';
@@ -576,21 +598,20 @@ import workshop from "../data/workshop.json";
       html += '</div>';
 
       html += '<div class="report-charts">';
-      html += '<div class="report-chart"><div class="report-chart-title">Revenue per Session</div><div class="report-chart-canvas"><canvas id="revenueChart"></canvas></div></div>';
+      html += '<div class="report-chart"><div class="report-chart-title">Revenue source breakdown</div><div class="report-chart-canvas"><canvas id="revenueChart"></canvas></div></div>';
       html += '<div class="report-chart"><div class="report-chart-title">Signups per Session</div><div class="report-chart-canvas"><canvas id="signupsChart"></canvas></div></div>';
       html += '</div>';
 
       html += '<div class="report-section-head">';
-      html += '<h3 class="report-section-title">Forecasted Revenue</h3>';
-      html += '<label class="report-fill">Expected Fill Rate <input type="number" id="fill-rate-input" value="90" min="0" max="100" oninput="updateForecast()" /> %</label>';
+      html += '<h3 class="report-section-title">Sold vs Opportunity</h3>';
       html += '</div>';
       html += '<div class="report-metrics report-metrics-2">';
-      html += '<div class="report-card"><div class="report-card-label">Full sellout</div><div id="forecast-max-value" class="report-card-value">' + money(forecast.maxRevenue) + '</div><div class="report-card-detail">ACH price \u00D7 seats</div></div>';
-      html += '<div class="report-card"><div class="report-card-label">Projected</div><div id="forecast-projected-value" class="report-card-value">' + money(forecast.projected) + '</div><div class="report-card-detail">At the fill rate above</div></div>';
+      html += '<div class="report-card"><div class="report-card-label">Full sellout</div><div id="forecast-max-value" class="report-card-value">' + money(yearSplit.capacityValue) + '</div><div class="report-card-detail">Sold + opportunity</div></div>';
+      html += '<div class="report-card"><div class="report-card-label">Opportunity</div><div id="forecast-opportunity-value" class="report-card-value">' + money(yearSplit.opportunity) + '</div><div class="report-card-detail">Seats remaining to a full sellout</div></div>';
       html += '</div>';
       html += '<div class="report-charts">';
       html += '<div class="report-chart"><div class="report-chart-title">Per-Session Breakdown</div><div class="report-chart-canvas is-tall"><canvas id="forecastBarChart"></canvas></div></div>';
-      html += '<div class="report-chart"><div class="report-chart-title">Cumulative Annual Revenue</div><div class="report-chart-canvas is-tall"><canvas id="forecastChart"></canvas></div></div>';
+      html += '<div class="report-chart"><div class="report-chart-title">Monthly Revenue</div><div class="report-chart-canvas is-tall"><canvas id="monthlyChart"></canvas></div></div>';
       html += '</div>';
 
       html += '<div class="report-section-head"><h3 class="report-section-title">Refunds</h3></div>';
@@ -627,43 +648,49 @@ import workshop from "../data/workshop.json";
         + '</div>';
     }
 
-    function forecastOne(s, fillRate) {
-      var actual = s.revenue || 0;
+    // Keep sold / opportunity aligned with src/lib/report-charts.ts (tested).
+    function sessionSoldOpportunity(s) {
+      var cost = s.priceAchAmount || 950;
       var maxSeats = s.maxSeats || 25;
-      var basePrice = s.priceAchAmount || 950;
-      var maxRevenue = maxSeats * basePrice;
-      var expected;
-      if (s.isPast) {
-        expected = actual;
-      } else {
-        var remaining = s.remaining || 0;
-        var sold = s.sold || 0;
-        expected = (sold + Math.round(remaining * (fillRate / 100))) * basePrice;
-      }
-      return { maxRevenue: maxRevenue, expected: expected, actual: actual };
+      var soldSeats = Math.min(Math.max(0, s.sold || 0), maxSeats);
+      var opportunitySeats = maxSeats - soldSeats;
+      return {
+        sold: soldSeats * cost,
+        opportunity: opportunitySeats * cost,
+        capacityValue: maxSeats * cost
+      };
     }
 
-    function yearForecastFromSessions(sessions, fillRate) {
-      var perMax = [], perExpected = [], perActual = [];
-      var cumMax = [], cumExpected = [], cumActual = [];
-      var maxRevenue = 0, projected = 0, actual = 0;
+    function yearSoldOpportunity(sessions) {
+      var sold = 0, opportunity = 0, perSold = [], perOpportunity = [];
       sessions.forEach(function(s) {
-        var f = forecastOne(s, fillRate);
-        perMax.push(f.maxRevenue);
-        perExpected.push(f.expected);
-        perActual.push(f.actual);
-        maxRevenue += f.maxRevenue;
-        projected += f.expected;
-        actual += f.actual;
-        cumMax.push(maxRevenue);
-        cumExpected.push(projected);
-        cumActual.push(actual);
+        var row = sessionSoldOpportunity(s);
+        perSold.push(row.sold);
+        perOpportunity.push(row.opportunity);
+        sold += row.sold;
+        opportunity += row.opportunity;
       });
       return {
-        perMax: perMax, perExpected: perExpected, perActual: perActual,
-        cumMax: cumMax, cumExpected: cumExpected, cumActual: cumActual,
-        maxRevenue: maxRevenue, projected: projected, actual: actual
+        perSold: perSold,
+        perOpportunity: perOpportunity,
+        sold: sold,
+        opportunity: opportunity,
+        capacityValue: sold + opportunity
       };
+    }
+
+    function monthlySoldOpportunity(sessions) {
+      var labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      var sold = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      var opportunity = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      sessions.forEach(function(s) {
+        var month = parseInt(String(s.date || '').slice(5, 7), 10);
+        if (month < 1 || month > 12) return;
+        var row = sessionSoldOpportunity(s);
+        sold[month - 1] += row.sold;
+        opportunity[month - 1] += row.opportunity;
+      });
+      return { labels: labels, sold: sold, opportunity: opportunity };
     }
 
     function shortDate(dateStr) {
@@ -687,8 +714,34 @@ import workshop from "../data/workshop.json";
           stacked: !!stacked,
           beginAtZero: true,
           grid: { color: '#E5E8EB' },
-          ticks: { color: '#445777', font: { size: 11 }, callback: function(v) { return '$' + v.toLocaleString(); } },
+          ticks: { color: '#445777', font: { size: 11 }, callback: function(v) { return axisMoney(v); } },
           border: { display: false }
+        }
+      };
+    }
+
+    function segmentValueLabels() {
+      return {
+        id: 'segmentValueLabels',
+        afterDatasetsDraw: function(chart) {
+          var ctx = chart.ctx;
+          chart.data.datasets.forEach(function(dataset, datasetIndex) {
+            var meta = chart.getDatasetMeta(datasetIndex);
+            meta.data.forEach(function(bar, index) {
+              var value = dataset.data[index];
+              if (!value) return;
+              var props = bar.getProps(['x', 'y', 'base'], true);
+              var height = Math.abs(props.base - props.y);
+              if (height < 16) return;
+              ctx.save();
+              ctx.fillStyle = '#ffffff';
+              ctx.font = '600 10px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(money(value), props.x, (props.y + props.base) / 2);
+              ctx.restore();
+            });
+          });
         }
       };
     }
@@ -714,7 +767,8 @@ import workshop from "../data/workshop.json";
             maintainAspectRatio: false,
             plugins: { legend: chartLegend() },
             scales: moneyAxis(true)
-          }
+          },
+          plugins: [segmentValueLabels()]
         });
       }
 
@@ -745,21 +799,12 @@ import workshop from "../data/workshop.json";
         });
       }
 
-      updateForecast();
+      renderSoldOpportunityCharts(sessions, labels);
     }
 
-    function updateForecast() {
-      if (!currentReportData) return;
-      var sessions = currentReportData.sessions || [];
-      var fillInput = document.getElementById('fill-rate-input');
-      var fillRate = fillInput ? parseFloat(fillInput.value) || 0 : 90;
-      var labels = sessions.map(function(s) { return shortDate(s.date); });
-      var forecast = yearForecastFromSessions(sessions, fillRate);
-
-      var maxEl = document.getElementById('forecast-max-value');
-      if (maxEl) maxEl.textContent = money(forecast.maxRevenue);
-      var projectedEl = document.getElementById('forecast-projected-value');
-      if (projectedEl) projectedEl.textContent = money(forecast.projected);
+    function renderSoldOpportunityCharts(sessions, labels) {
+      var split = yearSoldOpportunity(sessions);
+      var monthly = monthlySoldOpportunity(sessions);
 
       if (forecastBarChart) { forecastBarChart.destroy(); forecastBarChart = null; }
       var barCtx = document.getElementById('forecastBarChart');
@@ -769,101 +814,36 @@ import workshop from "../data/workshop.json";
           data: {
             labels: labels,
             datasets: [
-              {
-                label: 'Full sellout',
-                data: forecast.perMax,
-                backgroundColor: '#E5E8EB',
-                borderColor: '#E5E8EB',
-                borderWidth: 1,
-                borderRadius: 4,
-                xAxisID: 'x',
-                barPercentage: 0.85,
-                order: 3
-              },
-              {
-                label: 'Expected',
-                data: forecast.perExpected,
-                backgroundColor: 'rgba(68, 87, 119, 0.55)',
-                borderColor: '#445777',
-                borderWidth: 1,
-                borderRadius: 4,
-                xAxisID: 'x2',
-                barPercentage: 0.6,
-                order: 2
-              },
-              {
-                label: 'Actual',
-                data: forecast.perActual,
-                backgroundColor: '#FF7900',
-                borderRadius: 4,
-                xAxisID: 'x3',
-                barPercentage: 0.35,
-                order: 1
-              }
+              { label: 'Sold', data: split.perSold, backgroundColor: '#FF7900', borderRadius: 4, maxBarThickness: 48 },
+              { label: 'Opportunity', data: split.perOpportunity, backgroundColor: '#445777', borderRadius: 4, maxBarThickness: 48 }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: { legend: chartLegend() },
-            scales: {
-              x: { grid: { display: false }, ticks: { color: '#445777', font: { size: 11 } }, border: { display: false } },
-              x2: { display: false, grid: { display: false } },
-              x3: { display: false, grid: { display: false } },
-              y: {
-                beginAtZero: true,
-                ticks: { color: '#445777', font: { size: 11 }, callback: function(v) { return '$' + v.toLocaleString(); } },
-                grid: { color: '#E5E8EB' },
-                border: { display: false }
-              }
-            }
+            scales: moneyAxis(true)
           }
         });
       }
 
-      if (forecastChart) { forecastChart.destroy(); forecastChart = null; }
-      var fcCtx = document.getElementById('forecastChart');
-      if (fcCtx) {
-        forecastChart = new Chart(fcCtx, {
-          type: 'line',
+      if (monthlyChart) { monthlyChart.destroy(); monthlyChart = null; }
+      var monthCtx = document.getElementById('monthlyChart');
+      if (monthCtx) {
+        monthlyChart = new Chart(monthCtx, {
+          type: 'bar',
           data: {
-            labels: labels,
+            labels: monthly.labels,
             datasets: [
-              {
-                label: 'Full sellout',
-                data: forecast.cumMax,
-                borderColor: '#445777',
-                borderDash: [6, 3],
-                borderWidth: 1.5,
-                pointRadius: 0,
-                tension: 0.2,
-                fill: false
-              },
-              {
-                label: 'Expected',
-                data: forecast.cumExpected,
-                borderColor: '#142233',
-                pointRadius: 3,
-                borderWidth: 2,
-                tension: 0.2,
-                fill: false
-              },
-              {
-                label: 'Actual',
-                data: forecast.cumActual,
-                borderColor: '#FF7900',
-                pointRadius: 4,
-                borderWidth: 3,
-                tension: 0.2,
-                fill: false
-              }
+              { label: 'Sold', data: monthly.sold, backgroundColor: '#FF7900', borderRadius: 4, maxBarThickness: 36 },
+              { label: 'Opportunity', data: monthly.opportunity, backgroundColor: '#445777', borderRadius: 4, maxBarThickness: 36 }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: { legend: chartLegend() },
-            scales: moneyAxis(false)
+            scales: moneyAxis(true)
           }
         });
       }
@@ -991,7 +971,8 @@ import workshop from "../data/workshop.json";
     }
 
     async function downloadAnnual() {
-      var year = String(currentYear || new Date().getFullYear());
+      if (isSampleYear(currentYear)) return;
+      var year = String(currentYear || '2027');
       var btn = document.getElementById('annual-btn');
       if (btn) {
         btn.disabled = true;

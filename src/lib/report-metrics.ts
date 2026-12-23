@@ -13,14 +13,15 @@ export const REPORT_LABELS = {
   card: "Card",
   signups: "Signups",
   fullSellout: "Full sellout",
-  projected: "Projected",
-  revenuePerSession: "Revenue per Session",
+  revenueSourceBreakdown: "Revenue source breakdown",
   signupsPerSession: "Signups per Session",
   perSessionBreakdown: "Per-Session Breakdown",
-  cumulativeAnnualRevenue: "Cumulative Annual Revenue",
+  monthlyRevenue: "Monthly Revenue",
+  sold: "Sold",
+  opportunity: "Opportunity",
   sessionRevenueSignups: "Session Revenue + Signups",
-  forecastedRevenue: "Forecasted Revenue",
-  expectedFillRate: "Expected Fill Rate",
+  soldVsOpportunity: "Sold vs Opportunity",
+  sampleYear: "Sample",
 } as const;
 
 export interface SessionPaymentStats {
@@ -170,11 +171,6 @@ export function labeledReportCards(metrics: ReportMetrics): LabeledReportCard[] 
       label: REPORT_LABELS.fullSellout,
       value: metrics.fullSellout,
       display: formatReportMoney(metrics.fullSellout),
-    },
-    {
-      label: REPORT_LABELS.projected,
-      value: metrics.projected,
-      display: formatReportMoney(metrics.projected),
     },
   ];
 }
