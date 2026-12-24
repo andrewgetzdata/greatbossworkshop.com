@@ -10,8 +10,248 @@ import workshop from "../data/workshop.json";
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <title>Admin | {workshop.title}</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style is:global>
+    :root {
+      --report-navy: #142233;
+      --report-orange: #FF7900;
+      --report-navy-gray: #445777;
+      --report-blue-gray: #E5E8EB;
+      --report-peach: #FBEDE2;
+      --report-light: #F7FAFC;
+      --report-slate: #3B4343;
+    }
+    #report-content {
+      padding: 28px 32px 40px;
+      overflow-y: auto;
+      height: 100%;
+      box-sizing: border-box;
+      background: var(--report-light);
+    }
+    #report-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--report-light);
+      padding-bottom: 12px;
+    }
+    .report-heading {
+      margin: 0 0 10px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--report-navy);
+    }
+    #report-years {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .report-year {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--report-blue-gray);
+      background: white;
+      color: var(--report-navy-gray);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .report-year:hover { border-color: var(--report-orange); color: var(--report-navy); }
+    .report-year.is-active {
+      background: var(--report-navy);
+      border-color: var(--report-navy);
+      color: white;
+    }
+    .report-year:focus-visible, #annual-btn:focus-visible, .report-retry:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px white, 0 0 0 4px var(--report-orange);
+    }
+    #annual-btn {
+      margin-left: auto;
+      background: white;
+      border: 1px solid var(--report-blue-gray);
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      cursor: pointer;
+      color: var(--report-navy-gray);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    #annual-btn:hover { border-color: var(--report-orange); color: var(--report-orange); }
+    #annual-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .report-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 0 0 16px;
+    }
+    .report-section-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--report-navy);
+      padding-left: 10px;
+      border-left: 3px solid var(--report-orange);
+    }
+    .report-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .report-card {
+      background: white;
+      border: 1px solid var(--report-blue-gray);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .report-card-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--report-navy-gray);
+      font-weight: 600;
+    }
+    .report-card-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--report-navy);
+      letter-spacing: -0.03em;
+      margin-top: 6px;
+      line-height: 1.15;
+    }
+    .report-card-value.is-refund { color: var(--report-slate); }
+    .report-card-detail {
+      font-size: 12px;
+      color: var(--report-navy-gray);
+      margin-top: 6px;
+    }
+    .report-charts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+    .report-chart {
+      background: white;
+      border: 1px solid var(--report-blue-gray);
+      border-radius: 12px;
+      padding: 16px 18px 12px;
+    }
+    .report-chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .report-chart-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--report-navy);
+      margin-bottom: 8px;
+    }
+    .report-chart-head .report-chart-title { margin-bottom: 0; }
+    .report-chart-switch {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border: 1px solid var(--report-blue-gray);
+      border-radius: 999px;
+      background: var(--report-light);
+    }
+    .report-switch {
+      border: 0;
+      background: transparent;
+      color: var(--report-navy-gray);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .report-switch.is-active {
+      background: var(--report-navy);
+      color: white;
+    }
+    .report-switch:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px white, 0 0 0 4px var(--report-orange);
+    }
+    .report-chart-canvas { height: 280px; }
+    .report-chart-canvas.is-tall { height: 300px; }
+    .report-status {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 280px;
+      text-align: center;
+      color: var(--report-navy-gray);
+      gap: 8px;
+      padding: 32px 16px;
+    }
+    .report-status-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--report-navy);
+    }
+    .report-status p { margin: 0; font-size: 14px; line-height: 1.5; max-width: 36ch; }
+    .report-retry {
+      margin-top: 8px;
+      background: white;
+      border: 1px solid var(--report-blue-gray);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--report-navy);
+      cursor: pointer;
+    }
+    .report-retry:hover { border-color: var(--report-orange); }
+    .report-table-wrap {
+      background: white;
+      border: 1px solid var(--report-blue-gray);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .report-table { width: 100%; border-collapse: collapse; }
+    .report-table th {
+      text-align: left;
+      padding: 10px 14px;
+      color: var(--report-navy-gray);
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--report-blue-gray);
+      background: var(--report-light);
+    }
+    .report-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--report-light);
+      font-size: 14px;
+      color: var(--report-navy);
+    }
+    .report-muted { color: var(--report-navy-gray); font-size: 14px; margin: 0 0 16px; }
+  </style>
 </head>
-<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f3f4f6;color:#1a1a1a;min-height:100vh;">
+<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#F7FAFC;color:#142233;min-height:100vh;">
 
   <!-- Login -->
   <div id="login-form" style="max-width:360px;margin:120px auto;text-align:center;padding:0 16px;">
@@ -51,7 +291,7 @@ import workshop from "../data/workshop.json";
       </div>
 
       <!-- Main -->
-      <div style="flex:1;overflow-y:auto;background:#f9fafb;">
+      <div style="flex:1;overflow-y:auto;background:#F7FAFC;">
         <div id="main-empty" style="display:flex;align-items:center;justify-content:center;height:100%;color:#9ca3af;font-size:15px;">
           <p>Select a session to view its attendees</p>
         </div>
@@ -68,7 +308,21 @@ import workshop from "../data/workshop.json";
           </div>
           <div id="attendee-table"></div>
         </div>
-        <div id="report-content" style="display:none;padding:28px 32px;overflow-y:auto;height:100%;box-sizing:border-box;">
+        <div id="report-content" style="display:none;">
+          <div id="report-toolbar">
+            <div>
+              <h2 class="report-heading">Report</h2>
+              <div id="report-years"></div>
+            </div>
+            <button id="annual-btn" type="button" onclick="downloadAnnual()" aria-label="Download annual report" title="Download annual report">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v11"></path>
+                <path d="m7 11 5 5 5-5"></path>
+                <path d="M5 20h14"></path>
+              </svg>
+            </button>
+          </div>
+          <div id="report-body"></div>
         </div>
       </div>
 
@@ -83,16 +337,31 @@ import workshop from "../data/workshop.json";
     var reportMode = false;
     var revenueChart = null;
     var signupsChart = null;
-    var forecastChart = null;
-    var forecastBarChart = null;
     var currentReportData = null;
-    var currentYear = new Date().getFullYear();
+    var revenueChartMode = 'source';
+    var currentYear = 'sample';
 
     if (adminKey) showDashboard();
 
     document.getElementById('password').addEventListener('keydown', function(e) {
       if (e.key === 'Enter') login();
     });
+
+    function revealDashboard() {
+      document.getElementById('login-form').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+    }
+
+    function failLogin(btn, originalText, message) {
+      adminKey = null;
+      sessionStorage.removeItem('admin_key');
+      var error = document.getElementById('login-error');
+      error.textContent = message || 'Invalid password. Please try again.';
+      error.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = originalText;
+      btn.style.opacity = '1';
+    }
 
     function login() {
       var pw = document.getElementById('password').value;
@@ -103,25 +372,8 @@ import workshop from "../data/workshop.json";
       btn.textContent = 'Signing in...';
       btn.style.opacity = '0.7';
       document.getElementById('login-error').style.display = 'none';
-      fetch('/api/attendees?key=' + encodeURIComponent(pw))
-        .then(function(res) {
-          if (res.status === 401) {
-            document.getElementById('login-error').style.display = 'block';
-            btn.disabled = false;
-            btn.textContent = originalText;
-            btn.style.opacity = '1';
-            return;
-          }
-          sessionStorage.setItem('admin_key', pw);
-          adminKey = pw;
-          showDashboard();
-        })
-        .catch(function() {
-          document.getElementById('login-error').style.display = 'block';
-          btn.disabled = false;
-          btn.textContent = originalText;
-          btn.style.opacity = '1';
-        });
+      adminKey = pw;
+      return loadSessions({ fromLogin: true, btn: btn, originalText: originalText });
     }
 
     function logout() {
@@ -130,21 +382,41 @@ import workshop from "../data/workshop.json";
     }
 
     function showDashboard() {
-      document.getElementById('login-form').style.display = 'none';
-      document.getElementById('dashboard').style.display = 'block';
-      loadSessions();
+      revealDashboard();
+      return loadSessions();
     }
 
-    async function loadSessions() {
+    async function loadSessions(opts) {
+      opts = opts || {};
       var list = document.getElementById('session-list');
       try {
         var res = await fetch('/api/attendees?key=' + encodeURIComponent(adminKey));
-        if (res.status === 401) { logout(); return; }
+        if (res.status === 401) {
+          if (opts.fromLogin) {
+            failLogin(opts.btn, opts.originalText);
+            return;
+          }
+          logout();
+          return;
+        }
+        if (!res.ok) throw new Error('attendees request failed');
         var data = await res.json();
+        if (opts.fromLogin) {
+          sessionStorage.setItem('admin_key', adminKey);
+          revealDashboard();
+          opts.btn.disabled = false;
+          opts.btn.textContent = opts.originalText;
+          opts.btn.style.opacity = '1';
+        }
         sessionsData = data.sessions || [];
 
+        if (data.ready === false) {
+          list.innerHTML = '<p style="text-align:center;color:#9ca3af;padding:24px 0;font-size:14px;">Class status isn\'t ready yet. Run the one-time backfill, then refresh.</p>';
+          return;
+        }
+
         if (sessionsData.length === 0) {
-          list.innerHTML = '<p style="text-align:center;color:#9ca3af;padding:24px 0;font-size:14px;">No upcoming sessions.</p>';
+          list.innerHTML = '<p style="text-align:center;color:#9ca3af;padding:24px 0;font-size:14px;">No sessions.</p>';
           return;
         }
 
@@ -167,8 +439,8 @@ import workshop from "../data/workshop.json";
             }
           };
 
-          var badgeText = s.remaining === 0 ? 'Sold Out' : s.remaining + ' left';
-          var leftBadgeColor = s.remaining === 0 ? 'background:#fee2e2;color:#991b1b;' : 'background:#dbeafe;color:#1e40af;';
+          var badgeText = s.isPast ? 'Past' : (s.remaining === 0 ? 'Sold Out' : s.remaining + ' left');
+          var leftBadgeColor = s.isPast ? 'background:#f3f4f6;color:#6b7280;' : (s.remaining === 0 ? 'background:#fee2e2;color:#991b1b;' : 'background:#dbeafe;color:#1e40af;');
 
           card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;">'
             + '<span style="font-size:15px;font-weight:700;color:#1a1a1a;">' + s.dateDisplay + '</span>'
@@ -192,6 +464,10 @@ import workshop from "../data/workshop.json";
           list.appendChild(card);
         });
       } catch (e) {
+        if (opts.fromLogin) {
+          failLogin(opts.btn, opts.originalText, 'Class status could not be loaded. Please try again.');
+          return;
+        }
         list.innerHTML = '<p style="text-align:center;color:#9ca3af;padding:24px 0;font-size:14px;">Failed to load sessions.</p>';
       }
     }
@@ -229,151 +505,214 @@ import workshop from "../data/workshop.json";
       }
     }
 
+    function isSampleYear(year) {
+      return String(year).toLowerCase() === 'sample';
+    }
+
+    function yearLabel(year) {
+      return isSampleYear(year) ? 'Sample' : String(year);
+    }
+
+    function visibleReportYears(years) {
+      var real = [];
+      (years || []).forEach(function(y) {
+        if (isSampleYear(y)) return;
+        var n = parseInt(y, 10);
+        if (!isNaN(n) && n >= 2027 && real.indexOf(n) === -1) real.push(n);
+      });
+      if (real.indexOf(2027) === -1) real.push(2027);
+      real.sort(function(a, b) { return a - b; });
+      return ['sample'].concat(real);
+    }
+
+    function syncAnnualDownload(year) {
+      var btn = document.getElementById('annual-btn');
+      if (!btn) return;
+      var sample = isSampleYear(year);
+      var label = sample ? 'Annual report is available for a real year' : ('Download ' + year + ' annual report');
+      btn.setAttribute('data-year', String(year));
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      btn.disabled = sample;
+      btn.style.opacity = sample ? '0.6' : '1';
+    }
+
+    function money(n) {
+      var sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US');
+    }
+
+    function axisMoney(n) {
+      var sign = n < 0 ? '-' : '';
+      var abs = Math.abs(n);
+      if (abs >= 1000000) {
+        var millions = abs / 1000000;
+        var mText = millions === Math.round(millions) ? String(millions) : String(Math.round(millions * 10) / 10);
+        return sign + '$' + mText + 'M';
+      }
+      if (abs >= 1000) {
+        var thousands = abs / 1000;
+        var kText = thousands === Math.round(thousands) ? String(thousands) : String(Math.round(thousands * 10) / 10);
+        return sign + '$' + kText + 'K';
+      }
+      return sign + '$' + abs;
+    }
+
+    function reportStatus(title, detail, retryYear) {
+      var html = '<div class="report-status">';
+      if (title) html += '<p class="report-status-title">' + title + '</p>';
+      if (detail) html += '<p>' + detail + '</p>';
+      if (retryYear) {
+        var retryArg = isSampleYear(retryYear) ? "'sample'" : retryYear;
+        html += '<button type="button" class="report-retry" onclick="loadReport(' + retryArg + ')">Try again</button>';
+      }
+      html += '</div>';
+      return html;
+    }
+
     async function loadReport(year) {
       currentYear = year;
-      var container = document.getElementById('report-content');
-      container.innerHTML = '<p style="text-align:center;color:#6b7280;padding:48px 0;font-size:14px;">Loading report...</p>';
+      syncAnnualDownload(year);
+      var body = document.getElementById('report-body');
+      if (body) body.innerHTML = reportStatus('Loading ' + yearLabel(year) + ' report\u2026', 'Pulling session revenue, signups, and capacity.');
       try {
-        var res = await fetch('/api/report?key=' + encodeURIComponent(adminKey) + '&year=' + year);
+        var res = await fetch('/api/report?key=' + encodeURIComponent(adminKey) + '&year=' + encodeURIComponent(year));
         if (res.status === 401) { logout(); return; }
+        if (!res.ok) throw new Error('report request failed');
         var data = await res.json();
         currentReportData = data;
         renderReport(data);
       } catch (e) {
-        container.innerHTML = '<p style="text-align:center;color:#9ca3af;padding:48px 0;font-size:14px;">Failed to load report.</p>';
+        if (body) body.innerHTML = reportStatus('Couldn\u2019t load the ' + yearLabel(year) + ' report', 'Check your connection and try again.', year);
       }
     }
 
     function renderReport(data) {
-      var container = document.getElementById('report-content');
-      var html = '';
-
-      // Year selector tabs
-      html += '<div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;">';
-      (data.availableYears || []).forEach(function(y) {
-        var isActive = y === currentYear;
-        var bgColor = isActive ? '#f97316' : '#f3f4f6';
-        var textColor = isActive ? 'white' : '#374151';
-        html += '<button onclick="loadReport(' + y + ')" style="padding:6px 16px;border-radius:999px;border:none;font-size:13px;font-weight:600;cursor:pointer;background:' + bgColor + ';color:' + textColor + ';">' + y + '</button>';
+      var yearsEl = document.getElementById('report-years');
+      var body = document.getElementById('report-body');
+      var yearsHtml = '';
+      visibleReportYears(data.availableYears).forEach(function(y) {
+        var isActive = String(y) === String(currentYear);
+        var clickArg = isSampleYear(y) ? "'sample'" : y;
+        yearsHtml += '<button type="button" class="report-year' + (isActive ? ' is-active' : '') + '" onclick="loadReport(' + clickArg + ')">' + yearLabel(y) + '</button>';
       });
-      html += '</div>';
+      if (yearsEl) yearsEl.innerHTML = yearsHtml;
 
       var sessions = data.sessions || [];
       if (sessions.length === 0) {
-        html += '<div style="display:flex;align-items:center;justify-content:center;height:300px;color:#9ca3af;font-size:15px;text-align:center;">'
-          + '<p>No session data for ' + currentYear + ' yet.<br>Sessions will appear here once workshop dates are created in Stripe.</p>'
-          + '</div>';
-        container.innerHTML = html;
+        if (body) body.innerHTML = reportStatus('No sessions in ' + yearLabel(currentYear), 'Sessions appear here once workshop dates are created in Stripe.');
         return;
       }
 
-      // Compute aggregates from per-session data
-      var totalRevenue = 0, achRevenue = 0, cardRevenue = 0, totalSold = 0, totalACH = 0, totalCard = 0, refundTotal = 0;
+      // Keep these sums aligned with src/lib/report-metrics.ts (tested).
+      var achRevenue = 0, cardRevenue = 0, totalRevenue = 0, signups = 0, achCount = 0, cardCount = 0, refundTotal = 0;
       sessions.forEach(function(s) {
-        totalRevenue += s.revenue || 0;
         achRevenue += s.achRevenue || 0;
         cardRevenue += s.cardRevenue || 0;
-        totalSold += s.sold || 0;
-        totalACH += s.achCount || 0;
-        totalCard += s.cardCount || 0;
+        totalRevenue += s.revenue || 0;
+        signups += s.sold || 0;
+        achCount += s.achCount || 0;
+        cardCount += s.cardCount || 0;
         refundTotal += s.refundAmount || 0;
       });
       var refunds = data.refunds || [];
       var refundCount = refunds.length;
-      var netRevenue = totalRevenue - refundTotal;
+      var netRevenue = totalRevenue;
+      var yearSplit = yearSoldOpportunity(sessions);
 
-      // Store aggregates on data for forecast use
-      data.totalRevenue = totalRevenue;
-      data.totalSold = totalSold;
-      data.totalACH = totalACH;
-      data.totalCard = totalCard;
-
-      // Section A: Revenue
-      html += '<div style="font-size:18px;font-weight:700;border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:20px;">Session Revenue + Signups</div>';
-      html += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;">';
-      html += metricCard('Total Revenue', '$' + totalRevenue.toLocaleString());
-      html += metricCard('Refunds', '-$' + refundTotal.toLocaleString(), '#991b1b');
-      html += metricCard('Net Revenue', '$' + netRevenue.toLocaleString());
+      var html = '';
+      html += '<div class="report-section-head"><h3 class="report-section-title">Session Revenue + Signups</h3></div>';
+      html += '<div class="report-metrics">';
+      html += metricCard('Total Revenue', money(totalRevenue), 'ACH ' + money(achRevenue) + ' \u00B7 Card ' + money(cardRevenue));
+      html += metricCard('Signups', String(signups), achCount + ' ACH \u00B7 ' + cardCount + ' Card');
+      html += metricCard('Refunds', money(-refundTotal), refundCount ? (refundCount + ' refund' + (refundCount !== 1 ? 's' : '')) : 'None recorded', refundTotal > 0);
+      html += metricCard('Net Revenue', money(netRevenue), 'Excludes refunded checkouts');
       html += '</div>';
 
-      // Revenue by Session + Signups per Session side by side
-      html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px;">';
-      html += '<div style="background:white;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">';
-      html += '<div style="font-size:14px;font-weight:600;margin-bottom:12px;">Revenue per Session</div>';
-      html += '<div style="height:280px;"><canvas id="revenueChart"></canvas></div>';
+      html += '<div class="report-section-head">';
+      html += '<h3 class="report-section-title">Sold vs Opportunity</h3>';
       html += '</div>';
-      html += '<div style="background:white;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">';
-      html += '<div style="font-size:14px;font-weight:600;margin-bottom:12px;">Signups per Session</div>';
-      html += '<div style="height:280px;"><canvas id="signupsChart"></canvas></div>';
-      html += '</div>';
+      html += '<div class="report-metrics">';
+      html += '<div class="report-card"><div class="report-card-label">Sold</div><div id="forecast-sold-value" class="report-card-value">' + money(yearSplit.sold) + '</div><div class="report-card-detail">Seats sold and not refunded</div></div>';
+      html += '<div class="report-card"><div class="report-card-label">Opportunity</div><div id="forecast-opportunity-value" class="report-card-value">' + money(yearSplit.opportunity) + '</div><div class="report-card-detail">Seats remaining to a full sellout</div></div>';
+      html += '<div class="report-card"><div class="report-card-label">Full sellout</div><div id="forecast-max-value" class="report-card-value">' + money(yearSplit.capacityValue) + '</div><div class="report-card-detail">Sold + opportunity</div></div>';
       html += '</div>';
 
-      // Section C: Forecasted Revenue
-      html += '<div style="font-size:18px;font-weight:700;border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:20px;">Forecasted Revenue</div>';
-      html += '<div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap;">';
-      html += '<div style="display:flex;align-items:center;gap:12px;">';
-      html += '<label style="font-size:14px;font-weight:500;">Expected Fill Rate</label>';
-      html += '<input type="number" id="fill-rate-input" value="90" min="0" max="100" style="width:64px;padding:6px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;" oninput="updateForecast()" />';
-      html += '<span style="font-size:14px;color:#6b7280;">%</span>';
-      html += '</div>';
-      html += '<div style="flex:1;display:flex;gap:16px;">';
-      html += '<div style="flex:1;background:white;border-radius:12px;padding:12px 20px;box-shadow:0 1px 3px rgba(0,0,0,0.05);display:flex;align-items:center;gap:12px;">';
-      html += '<span style="font-size:12px;color:#6b7280;">Max Revenue</span>';
-      html += '<span id="forecast-max-value" style="font-size:24px;font-weight:700;color:#9ca3af;">--</span>';
-      html += '</div>';
-      html += '<div style="flex:1;background:white;border-radius:12px;padding:12px 20px;box-shadow:0 1px 3px rgba(0,0,0,0.05);display:flex;align-items:center;gap:12px;">';
-      html += '<span style="font-size:12px;color:#6b7280;">Projected Year Total</span>';
-      html += '<span id="forecast-projected-value" style="font-size:24px;font-weight:700;">--</span>';
-      html += '</div>';
-      html += '</div>';
-      html += '</div>';
-      html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px;">';
-      html += '<div style="background:white;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">';
-      html += '<div style="font-size:14px;font-weight:600;margin-bottom:12px;">Per-Session Breakdown</div>';
-      html += '<div style="height:300px;"><canvas id="forecastBarChart"></canvas></div>';
-      html += '</div>';
-      html += '<div style="background:white;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">';
-      html += '<div style="font-size:14px;font-weight:600;margin-bottom:12px;">Cumulative Annual Revenue</div>';
-      html += '<div style="height:300px;"><canvas id="forecastChart"></canvas></div>';
-      html += '</div>';
+      html += '<div class="report-charts">';
+      html += '<div class="report-chart">';
+      html += '<div class="report-chart-head">';
+      html += '<div class="report-chart-title">Revenue per session</div>';
+      html += '<div class="report-chart-switch" role="group" aria-label="Revenue grouping">';
+      html += '<button type="button" class="report-switch is-active" data-revenue-mode="source" aria-pressed="true" onclick="setRevenueChartMode(\'source\')">Source</button>';
+      html += '<button type="button" class="report-switch" data-revenue-mode="sold" aria-pressed="false" onclick="setRevenueChartMode(\'sold\')">Sold / opportunity</button>';
+      html += '</div></div>';
+      html += '<div class="report-chart-canvas is-tall"><canvas id="revenueChart"></canvas></div></div>';
+      html += '<div class="report-chart"><div class="report-chart-title">Signups per Session</div><div class="report-chart-canvas is-tall"><canvas id="signupsChart"></canvas></div></div>';
       html += '</div>';
 
-      // Section D: Refunds
-      html += '<div style="font-size:18px;font-weight:700;border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:20px;">Refunds</div>';
+      html += '<div class="report-section-head"><h3 class="report-section-title">Refunds</h3></div>';
       if (refundCount === 0) {
-        html += '<p style="color:#6b7280;font-size:14px;">No refunds recorded</p>';
+        html += '<p class="report-muted">No refunds recorded</p>';
       } else {
-        html += '<p style="font-size:14px;color:#6b7280;margin-bottom:16px;">' + refundCount + ' refund' + (refundCount !== 1 ? 's' : '') + ' totaling $' + refundTotal.toLocaleString() + '</p>';
-        html += '<table style="width:100%;border-collapse:collapse;background:white;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.05);">';
-        html += '<thead><tr>';
+        html += '<p class="report-muted">' + refundCount + ' refund' + (refundCount !== 1 ? 's' : '') + ' totaling ' + money(refundTotal) + '</p>';
+        html += '<div class="report-table-wrap"><table class="report-table"><thead><tr>';
         ['Session', 'Attendee', 'Email', 'Amount', 'Date'].forEach(function(col) {
-          html += '<th style="text-align:left;padding:10px 14px;color:#6b7280;font-weight:500;border-bottom:1px solid #e5e7eb;font-size:12px;text-transform:uppercase;background:#fafafa;">' + col + '</th>';
+          html += '<th>' + col + '</th>';
         });
         html += '</tr></thead><tbody>';
         refunds.forEach(function(r) {
           html += '<tr>';
-          html += '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + (r.sessionDate || '\u2014') + '</td>';
-          html += '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + (r.attendeeName || '\u2014') + '</td>';
-          html += '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + (r.attendeeEmail || '\u2014') + '</td>';
-          html += '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">$' + (r.amount || 0).toLocaleString() + '</td>';
-          html += '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + (r.refundDate || '\u2014') + '</td>';
+          html += '<td>' + (r.sessionDate || '\u2014') + '</td>';
+          html += '<td>' + (r.attendeeName || '\u2014') + '</td>';
+          html += '<td>' + (r.attendeeEmail || '\u2014') + '</td>';
+          html += '<td>' + money(r.amount || 0) + '</td>';
+          html += '<td>' + (r.refundDate || '\u2014') + '</td>';
           html += '</tr>';
         });
-        html += '</tbody></table>';
+        html += '</tbody></table></div>';
       }
 
-      container.innerHTML = html;
-
-      // Render charts after DOM is updated
+      if (body) body.innerHTML = html;
       setTimeout(function() { renderCharts(data); }, 50);
     }
 
-    function metricCard(label, value, valueColor) {
-      var color = valueColor || '#1a1a1a';
-      return '<div style="background:white;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">'
-        + '<div style="font-size:12px;color:#6b7280;margin-bottom:4px;">' + label + '</div>'
-        + '<div style="font-size:24px;font-weight:700;color:' + color + ';">' + value + '</div>'
+    function metricCard(label, value, detail, isRefund) {
+      return '<div class="report-card">'
+        + '<div class="report-card-label">' + label + '</div>'
+        + '<div class="report-card-value' + (isRefund ? ' is-refund' : '') + '">' + value + '</div>'
+        + (detail ? '<div class="report-card-detail">' + detail + '</div>' : '')
         + '</div>';
+    }
+
+    // Keep sold / opportunity aligned with src/lib/report-charts.ts (tested).
+    function sessionSoldOpportunity(s) {
+      var cost = s.priceAchAmount || 950;
+      var maxSeats = s.maxSeats || 25;
+      var soldSeats = Math.min(Math.max(0, s.sold || 0), maxSeats);
+      var opportunitySeats = maxSeats - soldSeats;
+      return {
+        sold: soldSeats * cost,
+        opportunity: opportunitySeats * cost,
+        capacityValue: maxSeats * cost
+      };
+    }
+
+    function yearSoldOpportunity(sessions) {
+      var sold = 0, opportunity = 0, perSold = [], perOpportunity = [];
+      sessions.forEach(function(s) {
+        var row = sessionSoldOpportunity(s);
+        perSold.push(row.sold);
+        perOpportunity.push(row.opportunity);
+        sold += row.sold;
+        opportunity += row.opportunity;
+      });
+      return {
+        perSold: perSold,
+        perOpportunity: perOpportunity,
+        sold: sold,
+        opportunity: opportunity,
+        capacityValue: sold + opportunity
+      };
     }
 
     function shortDate(dateStr) {
@@ -382,46 +721,71 @@ import workshop from "../data/workshop.json";
       return parts[1] + '/' + parts[2];
     }
 
+    function chartLegend() {
+      return {
+        position: 'top',
+        align: 'end',
+        labels: { boxWidth: 10, boxHeight: 10, padding: 14, font: { size: 11 }, color: '#445777' }
+      };
+    }
+
+    function moneyAxis(stacked) {
+      return {
+        x: { stacked: !!stacked, grid: { display: false }, ticks: { color: '#445777', font: { size: 11 } }, border: { display: false } },
+        y: {
+          stacked: !!stacked,
+          beginAtZero: true,
+          grid: { color: '#E5E8EB' },
+          ticks: { color: '#445777', font: { size: 11 }, callback: function(v) { return axisMoney(v); } },
+          border: { display: false }
+        }
+      };
+    }
+
+    function setRevenueChartMode(mode) {
+      revenueChartMode = mode === 'sold' ? 'sold' : 'source';
+      document.querySelectorAll('[data-revenue-mode]').forEach(function(btn) {
+        var active = btn.getAttribute('data-revenue-mode') === revenueChartMode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      if (currentReportData) renderRevenueChart(currentReportData.sessions || []);
+    }
+
+    function renderRevenueChart(sessions) {
+      var labels = sessions.map(function(s) { return shortDate(s.date); });
+      var split = yearSoldOpportunity(sessions);
+      var datasets = revenueChartMode === 'sold'
+        ? [
+            { label: 'Sold', data: split.perSold, backgroundColor: '#FF7900', borderRadius: 4, maxBarThickness: 48 },
+            { label: 'Opportunity', data: split.perOpportunity, backgroundColor: '#445777', borderRadius: 4, maxBarThickness: 48 }
+          ]
+        : [
+            { label: 'ACH', data: sessions.map(function(s) { return s.achRevenue || 0; }), backgroundColor: '#FF7900', borderRadius: 4, maxBarThickness: 48 },
+            { label: 'Card', data: sessions.map(function(s) { return s.cardRevenue || 0; }), backgroundColor: '#445777', borderRadius: 4, maxBarThickness: 48 }
+          ];
+
+      if (revenueChart) { revenueChart.destroy(); revenueChart = null; }
+      var revCtx = document.getElementById('revenueChart');
+      if (!revCtx) return;
+      revenueChart = new Chart(revCtx, {
+        type: 'bar',
+        data: { labels: labels, datasets: datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: chartLegend() },
+          scales: moneyAxis(true)
+        }
+      });
+    }
+
     function renderCharts(data) {
       var sessions = data.sessions || [];
       var labels = sessions.map(function(s) { return shortDate(s.date); });
+      revenueChartMode = 'source';
+      renderRevenueChart(sessions);
 
-      // Revenue chart (stacked ACH + Card, vertical bar)
-      if (revenueChart) { revenueChart.destroy(); revenueChart = null; }
-      var revCtx = document.getElementById('revenueChart');
-      if (revCtx) {
-        revenueChart = new Chart(revCtx, {
-          type: 'bar',
-          data: {
-            labels: labels,
-            datasets: [
-              {
-                label: 'ACH',
-                data: sessions.map(function(s) { return s.achRevenue || 0; }),
-                backgroundColor: '#f97316',
-                borderRadius: 4
-              },
-              {
-                label: 'Card',
-                data: sessions.map(function(s) { return s.cardRevenue || 0; }),
-                backgroundColor: '#fbbf24',
-                borderRadius: 4
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'top' } },
-            scales: {
-              x: { stacked: true, grid: { display: false } },
-              y: { stacked: true, ticks: { callback: function(v) { return '$' + v.toLocaleString(); } } }
-            }
-          }
-        });
-      }
-
-      // Signups chart (vertical bar)
       if (signupsChart) { signupsChart.destroy(); signupsChart = null; }
       var sigCtx = document.getElementById('signupsChart');
       if (sigCtx) {
@@ -429,186 +793,30 @@ import workshop from "../data/workshop.json";
           type: 'bar',
           data: {
             labels: labels,
-            datasets: [{
-              label: 'Signups',
-              data: sessions.map(function(s) { return s.sold || 0; }),
-              backgroundColor: '#3b82f6',
-              borderRadius: 4
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              x: { grid: { display: false } },
-              y: { beginAtZero: true, ticks: { stepSize: 1 } }
-            }
-          }
-        });
-      }
-
-      // Forecast chart
-      updateForecast();
-    }
-
-    function updateForecast() {
-      if (!currentReportData) return;
-      var data = currentReportData;
-      var sessions = data.sessions || [];
-      var totalRevenue = data.totalRevenue || 0;
-      var totalSold = data.totalSold || 0;
-      var fillInput = document.getElementById('fill-rate-input');
-      var fillRate = fillInput ? parseFloat(fillInput.value) || 0 : 90;
-      var labels = [];
-      // Per-session bars
-      var perMaxData = [];
-      var perExpectedData = [];
-      var perActualData = [];
-      // Cumulative lines
-      var cumMaxData = [];
-      var cumExpectedData = [];
-      var cumActualData = [];
-      var cumMax = 0, cumExpected = 0, cumActual = 0;
-
-      sessions.forEach(function(s) {
-        labels.push(shortDate(s.date));
-        var actual = s.revenue || 0;
-        var maxSeats = s.maxSeats || 25;
-        var basePrice = s.priceAchAmount || 950;
-        var maxRevenue = maxSeats * basePrice;
-        var expected;
-
-        if (s.isPast) {
-          expected = actual;
-        } else {
-          var remaining = s.remaining || 0;
-          var sold = s.sold || 0;
-          var expectedSeats = sold + Math.round(remaining * (fillRate / 100));
-          expected = expectedSeats * basePrice;
-        }
-
-        // Per-session values
-        perMaxData.push(maxRevenue);
-        perExpectedData.push(expected);
-        perActualData.push(actual);
-
-        // Cumulative values
-        cumMax += maxRevenue;
-        cumExpected += expected;
-        cumActual += actual;
-        cumMaxData.push(cumMax);
-        cumExpectedData.push(cumExpected);
-        cumActualData.push(cumActual);
-      });
-
-      // Update big numbers
-      var maxEl = document.getElementById('forecast-max-value');
-      if (maxEl) maxEl.textContent = '$' + cumMax.toLocaleString();
-      var projectedEl = document.getElementById('forecast-projected-value');
-      if (projectedEl) projectedEl.textContent = '$' + cumExpected.toLocaleString();
-
-      // Per-session grouped bar chart (left)
-      if (forecastBarChart) { forecastBarChart.destroy(); forecastBarChart = null; }
-      var barCtx = document.getElementById('forecastBarChart');
-      if (barCtx) {
-        // Use separate x-axes stacked on top of each other to overlay bars
-        forecastBarChart = new Chart(barCtx, {
-          type: 'bar',
-          data: {
-            labels: labels,
             datasets: [
               {
-                label: 'Max',
-                data: perMaxData,
-                backgroundColor: 'rgba(209,213,219,0.4)',
-                borderColor: '#d1d5db',
-                borderWidth: 1,
+                label: 'Signups',
+                data: sessions.map(function(s) { return s.sold || 0; }),
+                backgroundColor: '#142233',
                 borderRadius: 4,
-                xAxisID: 'x',
-                barPercentage: 0.85,
-                order: 3
+                maxBarThickness: 48
               },
               {
-                label: 'Expected',
-                data: perExpectedData,
-                backgroundColor: 'rgba(251,191,36,0.7)',
-                borderColor: '#fbbf24',
-                borderWidth: 1,
+                label: 'Refunds',
+                data: sessions.map(function(s) { return s.refundCount || 0; }),
+                backgroundColor: '#FF7900',
                 borderRadius: 4,
-                xAxisID: 'x2',
-                barPercentage: 0.6,
-                order: 2
-              },
-              {
-                label: 'Actual',
-                data: perActualData,
-                backgroundColor: '#f97316',
-                borderRadius: 4,
-                xAxisID: 'x3',
-                barPercentage: 0.35,
-                order: 1
+                maxBarThickness: 48
               }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'top' } },
+            plugins: { legend: chartLegend() },
             scales: {
-              x: { grid: { display: false } },
-              x2: { display: false, grid: { display: false } },
-              x3: { display: false, grid: { display: false } },
-              y: { ticks: { callback: function(v) { return '$' + v.toLocaleString(); } } }
-            }
-          }
-        });
-      }
-
-      // Cumulative line chart (right)
-      if (forecastChart) { forecastChart.destroy(); forecastChart = null; }
-      var fcCtx = document.getElementById('forecastChart');
-      if (fcCtx) {
-        forecastChart = new Chart(fcCtx, {
-          type: 'line',
-          data: {
-            labels: labels,
-            datasets: [
-              {
-                label: 'Max Revenue',
-                data: cumMaxData,
-                borderColor: '#d1d5db',
-                borderDash: [6, 3],
-                pointRadius: 3,
-                tension: 0.2,
-                fill: false
-              },
-              {
-                label: 'Expected',
-                data: cumExpectedData,
-                borderColor: '#fbbf24',
-                pointRadius: 4,
-                tension: 0.2,
-                fill: false
-              },
-              {
-                label: 'Actual',
-                data: cumActualData,
-                borderColor: '#f97316',
-                pointRadius: 5,
-                borderWidth: 3,
-                tension: 0.2,
-                fill: false
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'top' } },
-            scales: {
-              x: { grid: { display: false } },
-              y: { ticks: { callback: function(v) { return '$' + v.toLocaleString(); } } }
+              x: { stacked: true, grid: { display: false }, ticks: { color: '#445777', font: { size: 11 } }, border: { display: false } },
+              y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, color: '#445777', font: { size: 11 } }, grid: { color: '#E5E8EB' }, border: { display: false } }
             }
           }
         });
@@ -649,7 +857,16 @@ import workshop from "../data/workshop.json";
       try {
         var res = await fetch('/api/attendees?key=' + encodeURIComponent(adminKey) + '&product=' + productId);
         if (res.status === 401) { logout(); return; }
+        if (!res.ok) {
+          tableEl.innerHTML = '<p style="text-align:center;color:#9ca3af;padding:48px 0;font-size:14px;">Failed to load attendees.</p>';
+          return;
+        }
         var data = await res.json();
+        if (data.ready === false) {
+          tableEl.innerHTML = '<p style="text-align:center;color:#9ca3af;padding:48px 0;font-size:14px;">Class status isn\'t ready yet. Run the one-time backfill, then refresh.</p>';
+          document.getElementById('export-btn').style.display = 'none';
+          return;
+        }
         currentAttendees = data.attendees || [];
 
         if (currentAttendees.length === 0) {
@@ -673,37 +890,119 @@ import workshop from "../data/workshop.json";
         currentAttendees.forEach(function(a) {
           var statusColor = a.status === 'paid' ? '#166534' : a.status === 'refunded' ? '#991b1b' : '#6b7280';
           var statusWeight = a.status === 'paid' ? 'font-weight:500;' : '';
+          var refundBtn = a.status === 'paid' && a.checkoutSessionId
+            ? ' <button type="button" data-refund="' + a.checkoutSessionId + '" style="margin-left:8px;background:white;border:1px solid #d1d5db;border-radius:6px;padding:2px 8px;font-size:12px;cursor:pointer;">Refund</button>'
+            : '';
           html += '<tr>'
             + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + (a.name || '\u2014') + '</td>'
             + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + (a.email || '\u2014') + '</td>'
             + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + a.amount + '</td>'
             + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + a.paymentMethod + '</td>'
             + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + a.date + '</td>'
-            + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;color:' + statusColor + ';' + statusWeight + '">' + a.status + '</td>'
+            + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;color:' + statusColor + ';' + statusWeight + '">' + a.status + refundBtn + '</td>'
             + '</tr>';
         });
 
         html += '</tbody></table>';
         tableEl.innerHTML = html;
+        tableEl.querySelectorAll('[data-refund]').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var id = btn.getAttribute('data-refund');
+            var attendee = currentAttendees.find(function(a) { return a.checkoutSessionId === id; });
+            refundAttendee(attendee, btn);
+          });
+        });
       } catch (e) {
         tableEl.innerHTML = '<p style="text-align:center;color:#9ca3af;padding:48px 0;font-size:14px;">Failed to load attendees.</p>';
       }
     }
 
-    function exportCSV() {
-      if (!currentAttendees.length) return;
-      var session = sessionsData.find(function(s) { return s.productId === currentProductId; });
-      var csv = 'Name,Email,Amount,Payment Method,Purchase Date,Status\n';
-      currentAttendees.forEach(function(a) {
-        csv += '"' + (a.name || '') + '","' + (a.email || '') + '","' + a.amount + '","' + a.paymentMethod + '","' + a.date + '","' + a.status + '"\n';
-      });
-      var blob = new Blob([csv], { type: 'text/csv' });
+    function saveTextFile(filename, text) {
+      var blob = new Blob([text], { type: 'text/csv' });
       var url = URL.createObjectURL(blob);
       var link = document.createElement('a');
       link.href = url;
-      link.download = 'attendees-' + (session ? session.date : 'unknown') + '.csv';
+      link.download = filename;
       link.click();
       URL.revokeObjectURL(url);
+    }
+
+    function filenameFromDisposition(header, fallback) {
+      var match = /filename="([^"]+)"/.exec(header || '');
+      return match ? match[1] : fallback;
+    }
+
+    async function exportCSV() {
+      if (!currentProductId) return;
+      var res = await fetch('/api/attendees?key=' + encodeURIComponent(adminKey) + '&product=' + encodeURIComponent(currentProductId) + '&format=csv');
+      if (res.status === 401) { logout(); return; }
+      var type = res.headers.get('content-type') || '';
+      if (type.indexOf('text/csv') === -1) {
+        alert('Class status isn\'t ready yet. Run the one-time backfill, then refresh.');
+        return;
+      }
+      saveTextFile(filenameFromDisposition(res.headers.get('content-disposition'), 'attendees.csv'), await res.text());
+    }
+
+    async function downloadAnnual() {
+      if (isSampleYear(currentYear)) return;
+      var year = String(currentYear || '2027');
+      var btn = document.getElementById('annual-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.style.opacity = '0.6';
+      }
+      try {
+        var res = await fetch('/api/attendees?key=' + encodeURIComponent(adminKey) + '&format=annual&year=' + encodeURIComponent(year));
+        if (res.status === 401) { logout(); return; }
+        var type = res.headers.get('content-type') || '';
+        if (type.indexOf('text/csv') === -1) {
+          alert('Class status isn\'t ready yet. Run the one-time backfill, then refresh.');
+          return;
+        }
+        saveTextFile(filenameFromDisposition(res.headers.get('content-disposition'), 'annual-report-' + year + '.csv'), await res.text());
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.style.opacity = '1';
+        }
+      }
+    }
+
+    async function refundAttendee(attendee, btn) {
+      if (!attendee || attendee.status !== 'paid' || !attendee.checkoutSessionId) return;
+      var label = attendee.name || attendee.email || 'this attendee';
+      if (!confirm('Refund the full remaining amount for ' + label + ' (' + attendee.amount + ')?')) return;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Refunding...';
+      }
+      try {
+        var res = await fetch('/api/refund-attendee?key=' + encodeURIComponent(adminKey), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ checkoutSessionId: attendee.checkoutSessionId })
+        });
+        if (res.status === 401) { logout(); return; }
+        var data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'Refund failed');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Refund';
+          }
+          return;
+        }
+        if (data.alreadyRefunded) alert('This payment is already refunded.');
+        else if (data.refreshed === false) alert('Refunded in Stripe. Refresh this class if the row still says paid.');
+        if (currentProductId) await selectSession(currentProductId);
+      } catch (e) {
+        alert('Refund failed');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Refund';
+        }
+      }
     }
   </script>
 </body>

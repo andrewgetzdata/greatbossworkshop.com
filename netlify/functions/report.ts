@@ -1,3 +1,6 @@
+import { isSampleReportYear, reportYearPills } from "../../src/lib/report-charts.js";
+import { emptySessionPaymentStats, recordCompletedCheckout } from "../../src/lib/report-metrics.js";
+import { sampleReport } from "../../src/lib/report-sample.js";
 import { stripe, getAllWorkshopSessions } from "./lib/stripe.js";
 
 export async function handler(event: {
@@ -15,27 +18,22 @@ export async function handler(event: {
     return { statusCode: 401, body: JSON.stringify({ error: "Unauthorized" }) };
   }
 
-  const year = event.queryStringParameters?.year || new Date().getFullYear().toString();
+  const year = event.queryStringParameters?.year || "sample";
 
   try {
+    if (isSampleReportYear(year)) {
+      return {
+        statusCode: 200,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sampleReport()),
+      };
+    }
+
     const sessions = await getAllWorkshopSessions(year);
 
-    // Build per-session stats by scanning checkout sessions
-    const sessionStats: Record<string, {
-      achCount: number;
-      cardCount: number;
-      achRevenue: number;
-      cardRevenue: number;
-      revenue: number;
-      refundCount: number;
-      refundAmount: number;
-    }> = {};
+    const sessionStats: Record<string, ReturnType<typeof emptySessionPaymentStats>> = {};
     for (const s of sessions) {
-      sessionStats[s.productId] = {
-        achCount: 0, cardCount: 0,
-        achRevenue: 0, cardRevenue: 0, revenue: 0,
-        refundCount: 0, refundAmount: 0,
-      };
+      sessionStats[s.productId] = emptySessionPaymentStats();
     }
 
     const productIds = new Set(sessions.map((s) => s.productId));
@@ -73,38 +71,33 @@ export async function handler(event: {
       }
 
       const stats = sessionStats[pid];
+      const amountDollars = Math.round(amount / 100);
 
       if (isRefunded) {
-        stats.refundCount++;
-
-        // Look up refund details
+        let refundAmountDollars = 0;
         if (chargeId) {
           const refundList = await stripe.refunds.list({ charge: chargeId });
           for (const refund of refundList.data) {
-            const refundAmountDollars = Math.round(refund.amount / 100);
-            stats.refundAmount += refundAmountDollars;
-
+            const refundDollars = Math.round(refund.amount / 100);
+            refundAmountDollars += refundDollars;
             const session = sessions.find((s) => s.productId === pid);
             refunds.push({
               sessionDate: session?.dateDisplay || "",
               attendeeName: cs.customer_details?.name || "",
               attendeeEmail: cs.customer_details?.email || cs.customer_email || "",
-              amount: refundAmountDollars,
+              amount: refundDollars,
               refundDate: new Date(refund.created * 1000).toISOString().split("T")[0],
             });
           }
         }
+        recordCompletedCheckout(stats, {
+          isAch,
+          amountDollars,
+          isRefunded: true,
+          refundAmountDollars,
+        });
       } else {
-        // Count revenue and payment method
-        const amountDollars = Math.round(amount / 100);
-        if (isAch) {
-          stats.achCount++;
-          stats.achRevenue += amountDollars;
-        } else {
-          stats.cardCount++;
-          stats.cardRevenue += amountDollars;
-        }
-        stats.revenue += amountDollars;
+        recordCompletedCheckout(stats, { isAch, amountDollars, isRefunded: false });
       }
     }
 
@@ -118,10 +111,10 @@ export async function handler(event: {
         if (!isNaN(y)) yearSet.add(y);
       }
     }
-    const availableYears = Array.from(yearSet).sort((a, b) => a - b);
+    const availableYears = reportYearPills(Array.from(yearSet));
 
     const result = {
-      year: parseInt(year, 10),
+      year: Number.parseInt(year, 10),
       sessions: sessions.map((s) => {
         const stats = sessionStats[s.productId];
         return {
