@@ -46,7 +46,7 @@ The old `greatbossworkshop.com` domain is being retired. Code fallbacks still me
 Until the domain is verified, Resend’s sandbox sender only delivers to the account owner.
 
 1. In Resend, add domain `roygetz.com`.
-2. Add the DNS records Resend shows (SPF, DKIM, return-path) at whichever DNS host you use. Wait until Resend shows **Verified**.
+2. [x] Add the DNS records Resend shows (SPF, DKIM, return-path) at whichever DNS host you use. Wait until Resend shows **Verified**.
 3. Create a **production** Resend API key. That value becomes `RESEND_API_KEY`.
 4. Choose sender addresses (set in section 5):
    - `EMAIL_FROM` — must be on the verified domain, for example `Roy Getz <workshop@roygetz.com>`
