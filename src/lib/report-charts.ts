@@ -11,21 +11,6 @@ export const FIRST_REAL_REPORT_YEAR = 2027;
 
 export const SAMPLE_REPORT_YEAR = "sample";
 
-export const MONTH_LABELS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
 export type ReportYearPill = typeof SAMPLE_REPORT_YEAR | number;
 
 export interface SoldOpportunity {
@@ -36,12 +21,6 @@ export interface SoldOpportunity {
   sold: number;
   opportunity: number;
   capacityValue: number;
-}
-
-export interface MonthlySoldOpportunity {
-  labels: string[];
-  sold: number[];
-  opportunity: number[];
 }
 
 export function seatPrice(session: Pick<SessionStat, "priceAchAmount">): number {
@@ -93,22 +72,6 @@ export function yearSoldOpportunity(sessions: SessionStat[]): {
     opportunity,
     capacityValue: sold + opportunity,
   };
-}
-
-/** Bucket every session into the twelve months of the selected year. */
-export function monthlySoldOpportunity(sessions: SessionStat[]): MonthlySoldOpportunity {
-  const sold = Array.from({ length: 12 }, () => 0);
-  const opportunity = Array.from({ length: 12 }, () => 0);
-
-  for (const session of sessions) {
-    const month = Number.parseInt((session.date || "").slice(5, 7), 10);
-    if (month < 1 || month > 12) continue;
-    const row = sessionSoldOpportunity(session);
-    sold[month - 1] += row.sold;
-    opportunity[month - 1] += row.opportunity;
-  }
-
-  return { labels: [...MONTH_LABELS], sold, opportunity };
 }
 
 /** Compact Y-axis money: 25000 → $25K, 1500 → $1.5K, 500 → $500. */

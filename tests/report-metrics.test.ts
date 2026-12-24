@@ -206,12 +206,16 @@ describe("aggregateReportMetrics", () => {
   });
 
   it("uses the revised chart titles and drops the old forecast labels", () => {
-    expect(REPORT_LABELS.revenueSourceBreakdown).toBe("Revenue source breakdown");
-    expect(REPORT_LABELS.monthlyRevenue).toBe("Monthly Revenue");
+    expect(REPORT_LABELS.revenuePerSession).toBe("Revenue per session");
+    expect(REPORT_LABELS.signupsPerSession).toBe("Signups per Session");
+    expect(REPORT_LABELS.source).toBe("Source");
+    expect(REPORT_LABELS.soldOpportunitySwitch).toBe("Sold / opportunity");
     expect(REPORT_LABELS.sold).toBe("Sold");
     expect(REPORT_LABELS.opportunity).toBe("Opportunity");
     expect(REPORT_LABELS.sampleYear).toBe("Sample");
-    expect(Object.values(REPORT_LABELS)).not.toContain("Revenue per Session");
+    expect(Object.values(REPORT_LABELS)).not.toContain("Revenue source breakdown");
+    expect(Object.values(REPORT_LABELS)).not.toContain("Monthly Revenue");
+    expect(Object.values(REPORT_LABELS)).not.toContain("Per-Session Breakdown");
     expect(Object.values(REPORT_LABELS)).not.toContain("Cumulative Annual Revenue");
     expect(Object.values(REPORT_LABELS)).not.toContain("Projected");
   });
@@ -281,20 +285,32 @@ describe("admin Report view labels", () => {
     expect(report).not.toMatch(/#3b82f6/i);
   });
 
-  it("locks the revised chart titles, $K axis, and Sample / 2027 pills", () => {
-    expect(page).toContain("Revenue source breakdown");
-    expect(page).toContain("Monthly Revenue");
+  it("locks the two-chart layout, $K axis, and Sample / 2027 pills", () => {
+    expect(page).toContain("Revenue per session");
+    expect(page).toContain("Signups per Session");
     expect(page).toContain("Sold vs Opportunity");
+    expect(page).toContain("setRevenueChartMode");
+    expect(page).toContain("data-revenue-mode=\"source\"");
+    expect(page).toContain("data-revenue-mode=\"sold\"");
+    expect(page).toContain("Sold / opportunity");
+    expect(page).toContain("label: 'Refunds'");
+    expect(page).toContain("backgroundColor: '#FF7900'");
     expect(page).toContain("axisMoney");
     expect(page).toContain("'$' + kText + 'K'");
     expect(page).not.toContain("segmentValueLabels");
     expect(page).not.toContain("fillText");
-    expect(page).not.toContain("Revenue per Session");
+    expect(page).not.toContain("Revenue source breakdown");
+    expect(page).not.toContain("Monthly Revenue");
+    expect(page).not.toContain("Per-Session Breakdown");
+    expect(page).not.toContain("monthlyChart");
+    expect(page).not.toContain("forecastBarChart");
     expect(page).not.toContain("Cumulative Annual Revenue");
     expect(page).not.toContain("Expected Fill Rate");
     expect(page).toContain("visibleReportYears");
     expect(page).toContain("n >= 2027");
     expect(page).toContain("'sample'");
     expect(page).toContain("Sample");
+    expect(page.indexOf("Sold vs Opportunity")).toBeLessThan(page.lastIndexOf("Revenue per session"));
+    expect(page.indexOf('id="forecast-sold-value"')).toBeLessThan(page.indexOf('id="revenueChart"'));
   });
 });

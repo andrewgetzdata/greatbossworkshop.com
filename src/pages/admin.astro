@@ -113,9 +113,6 @@ import workshop from "../data/workshop.json";
       gap: 12px;
       margin-bottom: 28px;
     }
-    .report-metrics.report-metrics-2 {
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    }
     .report-card {
       background: white;
       border: 1px solid var(--report-blue-gray);
@@ -155,11 +152,45 @@ import workshop from "../data/workshop.json";
       border-radius: 12px;
       padding: 16px 18px 12px;
     }
+    .report-chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
     .report-chart-title {
       font-size: 13px;
       font-weight: 600;
       color: var(--report-navy);
       margin-bottom: 8px;
+    }
+    .report-chart-head .report-chart-title { margin-bottom: 0; }
+    .report-chart-switch {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border: 1px solid var(--report-blue-gray);
+      border-radius: 999px;
+      background: var(--report-light);
+    }
+    .report-switch {
+      border: 0;
+      background: transparent;
+      color: var(--report-navy-gray);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .report-switch.is-active {
+      background: var(--report-navy);
+      color: white;
+    }
+    .report-switch:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px white, 0 0 0 4px var(--report-orange);
     }
     .report-chart-canvas { height: 280px; }
     .report-chart-canvas.is-tall { height: 300px; }
@@ -306,8 +337,8 @@ import workshop from "../data/workshop.json";
     var reportMode = false;
     var revenueChart = null;
     var signupsChart = null;
-    var monthlyChart = null;
-    var forecastBarChart = null;
+    var currentReportData = null;
+    var revenueChartMode = 'source';
     var currentYear = 'sample';
 
     if (adminKey) showDashboard();
@@ -549,6 +580,7 @@ import workshop from "../data/workshop.json";
         if (res.status === 401) { logout(); return; }
         if (!res.ok) throw new Error('report request failed');
         var data = await res.json();
+        currentReportData = data;
         renderReport(data);
       } catch (e) {
         if (body) body.innerHTML = reportStatus('Couldn\u2019t load the ' + yearLabel(year) + ' report', 'Check your connection and try again.', year);
@@ -597,21 +629,25 @@ import workshop from "../data/workshop.json";
       html += metricCard('Net Revenue', money(netRevenue), 'Excludes refunded checkouts');
       html += '</div>';
 
-      html += '<div class="report-charts">';
-      html += '<div class="report-chart"><div class="report-chart-title">Revenue source breakdown</div><div class="report-chart-canvas"><canvas id="revenueChart"></canvas></div></div>';
-      html += '<div class="report-chart"><div class="report-chart-title">Signups per Session</div><div class="report-chart-canvas"><canvas id="signupsChart"></canvas></div></div>';
-      html += '</div>';
-
       html += '<div class="report-section-head">';
       html += '<h3 class="report-section-title">Sold vs Opportunity</h3>';
       html += '</div>';
-      html += '<div class="report-metrics report-metrics-2">';
-      html += '<div class="report-card"><div class="report-card-label">Full sellout</div><div id="forecast-max-value" class="report-card-value">' + money(yearSplit.capacityValue) + '</div><div class="report-card-detail">Sold + opportunity</div></div>';
+      html += '<div class="report-metrics">';
+      html += '<div class="report-card"><div class="report-card-label">Sold</div><div id="forecast-sold-value" class="report-card-value">' + money(yearSplit.sold) + '</div><div class="report-card-detail">Seats sold and not refunded</div></div>';
       html += '<div class="report-card"><div class="report-card-label">Opportunity</div><div id="forecast-opportunity-value" class="report-card-value">' + money(yearSplit.opportunity) + '</div><div class="report-card-detail">Seats remaining to a full sellout</div></div>';
+      html += '<div class="report-card"><div class="report-card-label">Full sellout</div><div id="forecast-max-value" class="report-card-value">' + money(yearSplit.capacityValue) + '</div><div class="report-card-detail">Sold + opportunity</div></div>';
       html += '</div>';
+
       html += '<div class="report-charts">';
-      html += '<div class="report-chart"><div class="report-chart-title">Per-Session Breakdown</div><div class="report-chart-canvas is-tall"><canvas id="forecastBarChart"></canvas></div></div>';
-      html += '<div class="report-chart"><div class="report-chart-title">Monthly Revenue</div><div class="report-chart-canvas is-tall"><canvas id="monthlyChart"></canvas></div></div>';
+      html += '<div class="report-chart">';
+      html += '<div class="report-chart-head">';
+      html += '<div class="report-chart-title">Revenue per session</div>';
+      html += '<div class="report-chart-switch" role="group" aria-label="Revenue grouping">';
+      html += '<button type="button" class="report-switch is-active" data-revenue-mode="source" aria-pressed="true" onclick="setRevenueChartMode(\'source\')">Source</button>';
+      html += '<button type="button" class="report-switch" data-revenue-mode="sold" aria-pressed="false" onclick="setRevenueChartMode(\'sold\')">Sold / opportunity</button>';
+      html += '</div></div>';
+      html += '<div class="report-chart-canvas is-tall"><canvas id="revenueChart"></canvas></div></div>';
+      html += '<div class="report-chart"><div class="report-chart-title">Signups per Session</div><div class="report-chart-canvas is-tall"><canvas id="signupsChart"></canvas></div></div>';
       html += '</div>';
 
       html += '<div class="report-section-head"><h3 class="report-section-title">Refunds</h3></div>';
@@ -679,20 +715,6 @@ import workshop from "../data/workshop.json";
       };
     }
 
-    function monthlySoldOpportunity(sessions) {
-      var labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      var sold = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-      var opportunity = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-      sessions.forEach(function(s) {
-        var month = parseInt(String(s.date || '').slice(5, 7), 10);
-        if (month < 1 || month > 12) return;
-        var row = sessionSoldOpportunity(s);
-        sold[month - 1] += row.sold;
-        opportunity[month - 1] += row.opportunity;
-      });
-      return { labels: labels, sold: sold, opportunity: opportunity };
-    }
-
     function shortDate(dateStr) {
       // "2026-04-15" -> "04/15"
       var parts = dateStr.split('-');
@@ -720,30 +742,49 @@ import workshop from "../data/workshop.json";
       };
     }
 
-    function renderCharts(data) {
-      var sessions = data.sessions || [];
+    function setRevenueChartMode(mode) {
+      revenueChartMode = mode === 'sold' ? 'sold' : 'source';
+      document.querySelectorAll('[data-revenue-mode]').forEach(function(btn) {
+        var active = btn.getAttribute('data-revenue-mode') === revenueChartMode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      if (currentReportData) renderRevenueChart(currentReportData.sessions || []);
+    }
+
+    function renderRevenueChart(sessions) {
       var labels = sessions.map(function(s) { return shortDate(s.date); });
+      var split = yearSoldOpportunity(sessions);
+      var datasets = revenueChartMode === 'sold'
+        ? [
+            { label: 'Sold', data: split.perSold, backgroundColor: '#FF7900', borderRadius: 4, maxBarThickness: 48 },
+            { label: 'Opportunity', data: split.perOpportunity, backgroundColor: '#445777', borderRadius: 4, maxBarThickness: 48 }
+          ]
+        : [
+            { label: 'ACH', data: sessions.map(function(s) { return s.achRevenue || 0; }), backgroundColor: '#FF7900', borderRadius: 4, maxBarThickness: 48 },
+            { label: 'Card', data: sessions.map(function(s) { return s.cardRevenue || 0; }), backgroundColor: '#445777', borderRadius: 4, maxBarThickness: 48 }
+          ];
 
       if (revenueChart) { revenueChart.destroy(); revenueChart = null; }
       var revCtx = document.getElementById('revenueChart');
-      if (revCtx) {
-        revenueChart = new Chart(revCtx, {
-          type: 'bar',
-          data: {
-            labels: labels,
-            datasets: [
-              { label: 'ACH', data: sessions.map(function(s) { return s.achRevenue || 0; }), backgroundColor: '#FF7900', borderRadius: 4, maxBarThickness: 48 },
-              { label: 'Card', data: sessions.map(function(s) { return s.cardRevenue || 0; }), backgroundColor: '#445777', borderRadius: 4, maxBarThickness: 48 }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: chartLegend() },
-            scales: moneyAxis(true)
-          }
-        });
-      }
+      if (!revCtx) return;
+      revenueChart = new Chart(revCtx, {
+        type: 'bar',
+        data: { labels: labels, datasets: datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: chartLegend() },
+          scales: moneyAxis(true)
+        }
+      });
+    }
+
+    function renderCharts(data) {
+      var sessions = data.sessions || [];
+      var labels = sessions.map(function(s) { return shortDate(s.date); });
+      revenueChartMode = 'source';
+      renderRevenueChart(sessions);
 
       if (signupsChart) { signupsChart.destroy(); signupsChart = null; }
       var sigCtx = document.getElementById('signupsChart');
@@ -752,71 +793,31 @@ import workshop from "../data/workshop.json";
           type: 'bar',
           data: {
             labels: labels,
-            datasets: [{
-              label: 'Signups',
-              data: sessions.map(function(s) { return s.sold || 0; }),
-              backgroundColor: '#142233',
-              borderRadius: 4,
-              maxBarThickness: 48
-            }]
+            datasets: [
+              {
+                label: 'Signups',
+                data: sessions.map(function(s) { return s.sold || 0; }),
+                backgroundColor: '#142233',
+                borderRadius: 4,
+                maxBarThickness: 48
+              },
+              {
+                label: 'Refunds',
+                data: sessions.map(function(s) { return s.refundCount || 0; }),
+                backgroundColor: '#FF7900',
+                borderRadius: 4,
+                maxBarThickness: 48
+              }
+            ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            plugins: { legend: chartLegend() },
             scales: {
-              x: { grid: { display: false }, ticks: { color: '#445777', font: { size: 11 } }, border: { display: false } },
-              y: { beginAtZero: true, ticks: { stepSize: 1, color: '#445777', font: { size: 11 } }, grid: { color: '#E5E8EB' }, border: { display: false } }
+              x: { stacked: true, grid: { display: false }, ticks: { color: '#445777', font: { size: 11 } }, border: { display: false } },
+              y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, color: '#445777', font: { size: 11 } }, grid: { color: '#E5E8EB' }, border: { display: false } }
             }
-          }
-        });
-      }
-
-      renderSoldOpportunityCharts(sessions, labels);
-    }
-
-    function renderSoldOpportunityCharts(sessions, labels) {
-      var split = yearSoldOpportunity(sessions);
-      var monthly = monthlySoldOpportunity(sessions);
-
-      if (forecastBarChart) { forecastBarChart.destroy(); forecastBarChart = null; }
-      var barCtx = document.getElementById('forecastBarChart');
-      if (barCtx) {
-        forecastBarChart = new Chart(barCtx, {
-          type: 'bar',
-          data: {
-            labels: labels,
-            datasets: [
-              { label: 'Sold', data: split.perSold, backgroundColor: '#FF7900', borderRadius: 4, maxBarThickness: 48 },
-              { label: 'Opportunity', data: split.perOpportunity, backgroundColor: '#445777', borderRadius: 4, maxBarThickness: 48 }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: chartLegend() },
-            scales: moneyAxis(true)
-          }
-        });
-      }
-
-      if (monthlyChart) { monthlyChart.destroy(); monthlyChart = null; }
-      var monthCtx = document.getElementById('monthlyChart');
-      if (monthCtx) {
-        monthlyChart = new Chart(monthCtx, {
-          type: 'bar',
-          data: {
-            labels: monthly.labels,
-            datasets: [
-              { label: 'Sold', data: monthly.sold, backgroundColor: '#FF7900', borderRadius: 4, maxBarThickness: 36 },
-              { label: 'Opportunity', data: monthly.opportunity, backgroundColor: '#445777', borderRadius: 4, maxBarThickness: 36 }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: chartLegend() },
-            scales: moneyAxis(true)
           }
         });
       }

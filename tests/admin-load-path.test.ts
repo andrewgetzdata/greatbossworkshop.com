@@ -25,7 +25,7 @@ type FakeEl = {
   innerHTML: string;
   children: FakeEl[];
   attrs: Record<string, string>;
-  classList: { add: () => void; remove: () => void; contains: () => boolean };
+  classList: { add: () => void; remove: () => void; contains: () => boolean; toggle?: (name: string, force?: boolean) => void };
   addEventListener: (type: string, fn: (event: { key: string }) => void) => void;
   click: () => void;
   querySelectorAll: (selector: string) => FakeEl[];
@@ -108,6 +108,8 @@ function boot(options: { adminKey?: string } = {}) {
     "report-content",
     "report-years",
     "report-body",
+    "revenueChart",
+    "signupsChart",
   ];
   for (const id of ids) elements.set(id, createEl(id));
   const button = createEl("sign-in");
@@ -144,8 +146,28 @@ function boot(options: { adminKey?: string } = {}) {
       return walk(elements.get("session-list")!).find((el) => el.attrs["data-product"] === attr[1]) ?? null;
     },
     querySelectorAll(selector: string) {
-      if (selector !== "[data-product]") return [];
-      return walk(elements.get("session-list")!).filter((el) => el.attrs["data-product"]);
+      if (selector === "[data-product]") {
+        return walk(elements.get("session-list")!).filter((el) => el.attrs["data-product"]);
+      }
+      if (selector !== "[data-revenue-mode]") return [];
+      const found: FakeEl[] = [];
+      const html = elements.get("report-body")?.innerHTML || "";
+      for (const match of html.matchAll(/data-revenue-mode="([^"]+)"/g)) {
+        const btn = createEl();
+        btn.attrs["data-revenue-mode"] = match[1];
+        btn.getAttribute = (name: string) => btn.attrs[name] ?? null;
+        btn.setAttribute = (name: string, value: string) => {
+          btn.attrs[name] = value;
+        };
+        btn.classList = {
+          add() {},
+          remove() {},
+          contains: () => false,
+          toggle() {},
+        } as FakeEl["classList"];
+        found.push(btn);
+      }
+      return found;
     },
   };
 
@@ -175,6 +197,12 @@ function boot(options: { adminKey?: string } = {}) {
     });
   }
 
+  const charts: Array<{ canvasId: string; config: { data?: { datasets?: Array<{ label?: string; data?: number[]; backgroundColor?: string }> } } }> = [];
+  function Chart(this: { destroy: () => void }, canvas: { id?: string }, config: { data?: { datasets?: Array<{ label?: string; data?: number[]; backgroundColor?: string }> } }) {
+    this.destroy = function() {};
+    charts.push({ canvasId: canvas?.id || "", config });
+  }
+
   const api = new Function(
     "document",
     "sessionStorage",
@@ -184,13 +212,13 @@ function boot(options: { adminKey?: string } = {}) {
     "URL",
     "Blob",
     "confirm",
-    `${loadAdminScript()}\nreturn { login: login, showDashboard: showDashboard, loadSessions: loadSessions, selectSession: selectSession, exportCSV: exportCSV, loadReport: loadReport, downloadAnnual: downloadAnnual, refundAttendee: refundAttendee };`,
+    `${loadAdminScript()}\nreturn { login: login, showDashboard: showDashboard, loadSessions: loadSessions, selectSession: selectSession, exportCSV: exportCSV, loadReport: loadReport, downloadAnnual: downloadAnnual, refundAttendee: refundAttendee, setRevenueChartMode: setRevenueChartMode };`,
   )(
     document,
     sessionStorage,
     fetch,
     { reload() {} },
-    function Chart() {},
+    Chart,
     { createObjectURL() { return "blob:csv"; }, revokeObjectURL() {} },
     Blob,
     (message: string) => {
@@ -208,6 +236,7 @@ function boot(options: { adminKey?: string } = {}) {
     confirms,
     pending,
     storage,
+    charts,
     setAllowRefund(value: boolean) {
       allowRefund = value;
     },
@@ -508,16 +537,40 @@ describe("admin sign-in load path", () => {
     expect(html).toContain(formatReportMoney(metrics.netRevenue));
     expect(html).toContain(REPORT_LABELS.fullSellout);
     expect(html).toContain(formatReportMoney(split.capacityValue));
+    expect(html).toContain(REPORT_LABELS.sold);
+    expect(html).toContain(formatReportMoney(split.sold));
     expect(html).toContain(REPORT_LABELS.opportunity);
     expect(html).toContain(formatReportMoney(split.opportunity));
-    expect(html).toContain(REPORT_LABELS.revenueSourceBreakdown);
-    expect(html).toContain(REPORT_LABELS.monthlyRevenue);
+    expect(html).toContain(REPORT_LABELS.revenuePerSession);
+    expect(html).toContain(REPORT_LABELS.signupsPerSession);
+    expect(html).toContain(REPORT_LABELS.source);
+    expect(html).toContain(REPORT_LABELS.soldOpportunitySwitch);
+    expect(html).not.toContain("Revenue source breakdown");
+    expect(html).not.toContain("Monthly Revenue");
+    expect(html).not.toContain("Per-Session Breakdown");
     expect(html).not.toContain("Projected");
     expect(html).not.toContain(formatReportMoney(metrics.totalRevenue - metrics.refundTotal));
+    expect(html.indexOf("Sold vs Opportunity")).toBeLessThan(html.indexOf(REPORT_LABELS.revenuePerSession));
     expect(page.elements.get("report-years")!.innerHTML).toContain("Sample");
     expect(page.elements.get("report-years")!.innerHTML).toContain("2027");
     expect(page.elements.get("report-years")!.innerHTML).not.toContain(">2025<");
     expect(page.elements.get("report-years")!.innerHTML).not.toContain(">2026<");
+
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    const revenue = page.charts.find((chart) => chart.canvasId === "revenueChart");
+    const signups = page.charts.find((chart) => chart.canvasId === "signupsChart");
+    expect(page.charts.map((chart) => chart.canvasId).sort()).toEqual(["revenueChart", "signupsChart"]);
+    expect(revenue?.config.data?.datasets?.map((set) => set.label)).toEqual(["ACH", "Card"]);
+    expect(signups?.config.data?.datasets?.map((set) => set.label)).toEqual(["Signups", "Refunds"]);
+    expect(signups?.config.data?.datasets?.[0].data).toEqual([25, 15]);
+    expect(signups?.config.data?.datasets?.[1].data).toEqual([0, 1]);
+    expect(signups?.config.data?.datasets?.[1].backgroundColor).toBe("#FF7900");
+
+    page.api.setRevenueChartMode("sold");
+    const switched = page.charts.filter((chart) => chart.canvasId === "revenueChart").at(-1);
+    expect(switched?.config.data?.datasets?.map((set) => set.label)).toEqual(["Sold", "Opportunity"]);
+    expect(switched?.config.data?.datasets?.[0].data).toEqual(split.perSession.map((row) => row.sold));
+    expect(switched?.config.data?.datasets?.[1].data).toEqual(split.perSession.map((row) => row.opportunity));
   });
 
   it("loads Sample separately from the first real year, 2027", async () => {
@@ -540,8 +593,9 @@ describe("admin sign-in load path", () => {
     expect(years).toContain("2027");
     expect(years).not.toContain("2025");
     expect(years).not.toContain("2026");
-    expect(page.elements.get("report-body")!.innerHTML).toContain("Revenue source breakdown");
-    expect(page.elements.get("report-body")!.innerHTML).toContain("Monthly Revenue");
+    expect(page.elements.get("report-body")!.innerHTML).toContain("Revenue per session");
+    expect(page.elements.get("report-body")!.innerHTML).toContain("Signups per Session");
+    expect(page.elements.get("report-body")!.innerHTML).not.toContain("Monthly Revenue");
     expect(page.elements.get("annual-btn")!.disabled).toBe(true);
 
     const loadingReal = page.api.loadReport(2027);

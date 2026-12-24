@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   FIRST_REAL_REPORT_YEAR,
   formatAxisMoney,
-  monthlySoldOpportunity,
   reportYearPills,
   sessionSoldOpportunity,
   yearSoldOpportunity,
@@ -79,31 +78,6 @@ describe("sessionSoldOpportunity", () => {
   });
 });
 
-describe("monthlySoldOpportunity", () => {
-  it("buckets sold and opportunity into each month of the year", () => {
-    const sessions = [
-      stat({ date: "2027-03-18", maxSeats: 25, sold: 18 }),
-      stat({ date: "2027-03-28", maxSeats: 25, sold: 10 }),
-      stat({ date: "2027-06-23", maxSeats: 40, sold: 22 }),
-    ];
-    const monthly = monthlySoldOpportunity(sessions);
-
-    expect(monthly.labels).toEqual([
-      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ]);
-    expect(monthly.sold).toHaveLength(12);
-    expect(monthly.opportunity).toHaveLength(12);
-    expect(monthly.sold[2]).toBe(18 * 950 + 10 * 950);
-    expect(monthly.opportunity[2]).toBe(7 * 950 + 15 * 950);
-    expect(monthly.sold[5]).toBe(22 * 950);
-    expect(monthly.opportunity[5]).toBe(18 * 950);
-    expect(monthly.sold[0]).toBe(0);
-    expect(monthly.opportunity[0]).toBe(0);
-    expect(monthly.sold[2] + monthly.opportunity[2]).toBe(50 * 950);
-  });
-});
-
 describe("reportYearPills", () => {
   it("drops 2025 and 2026, starts with Sample, and uses 2027 as the first real year", () => {
     expect(reportYearPills([2025, 2026])).toEqual(["sample", 2027]);
@@ -128,10 +102,6 @@ describe("sample report", () => {
     for (const row of year.perSession) {
       expect(row.sold + row.opportunity).toBe(row.capacityValue);
     }
-    const monthly = monthlySoldOpportunity(report.sessions);
-    expect(monthly.sold[2]).toBeGreaterThan(0);
-    expect(monthly.sold[0]).toBe(0);
-
     const december = report.sessions.find((s) => s.productId === "sample_dec")!;
     const split = sessionSoldOpportunity(december);
     expect(december.refundCount).toBe(1);
