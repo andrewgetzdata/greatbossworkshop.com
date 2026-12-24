@@ -15,7 +15,7 @@ Do not paste secret values into this file, tickets, or chat. Put them only in Ne
 Checked against the live hosts while rewriting this guide:
 
 - `https://roygetz.com` and `https://www.roygetz.com` already serve this Netlify site over HTTPS. `www` redirects to the apex.
-- Canonical, `og:url`, and `og:image` URLs on those pages still use `https://great-boss-workshop.netlify.app`. `PUBLIC_SITE_URL` is baked in at build time (`src/layouts/Layout.astro`). After changing it, redeploy.
+- Canonical, `og:url`, `og:image`, Twitter image, and homepage JSON-LD `url` / `image` now use `https://roygetz.com` (checked 2026-12-24 after the `PUBLIC_SITE_URL` rebuild). `PUBLIC_SITE_URL` is baked in at build time (`src/layouts/Layout.astro`). After changing it, redeploy.
 - `/greatbossworkshop/` already serves `/images/og-image.jpg` as the share image, and the workshop headings already show the orange accent bar.
 - `GET /api/list-sessions` on roygetz.com returned **zero** upcoming sessions. Live dates still have to be created in Stripe before anyone can buy.
 - `src/data/workshop.json` still has `startDate` `2026-11-22T09:00:00-05:00`, which is already past. Update that field when the next public date is known. Session cards themselves come from Stripe, not from this JSON date.
@@ -33,7 +33,7 @@ Skip any step below that the Netlify, Stripe, or Resend dashboards already show 
    - **Netlify DNS:** set the domain’s nameservers at the registrar to the four Netlify nameservers.
    - **External DNS:** apex `A` record to Netlify’s load balancer (`75.2.60.5` on the standard network; use the value in Netlify’s Pending DNS verification panel if it differs). `www` `CNAME` to `great-boss-workshop.netlify.app`. Prefer an ALIAS/ANAME to `apex-loadbalancer.netlify.com` when the DNS host supports it.
 3. Verify in a browser: `https://roygetz.com` and `https://roygetz.com/greatbossworkshop/` load, the certificate is valid, and `https://www.roygetz.com` redirects to the apex.
-4. After `PUBLIC_SITE_URL` is `https://roygetz.com` and the site is rebuilt (section 5), view source and confirm canonical and Open Graph URLs use `https://roygetz.com`, not the `*.netlify.app` host.
+4. [x] After `PUBLIC_SITE_URL` is `https://roygetz.com` and the site is rebuilt (section 5), view source and confirm canonical and Open Graph URLs use `https://roygetz.com`, not the `*.netlify.app` host.
 
 The old `greatbossworkshop.com` domain is being retired. Code fallbacks still mention it (`EMAIL_FROM` default, `resolveSiteUrl` last resort, `.ics` UID). Production must set `PUBLIC_SITE_URL` and `EMAIL_FROM` so those fallbacks never run.
 
@@ -164,7 +164,7 @@ Use a real card and a real ACH payment on live mode, then refund both.
 - [ ] Refund from `/admin` (or a full refund in Stripe). The seat frees after rebuild. Public seat counts can lag up to the one-hour `list-sessions` cache; `?fresh=1` bypasses that cache.
 - [ ] Repeat with **ACH**. Confirmation mail still sends on `checkout.session.completed`.
 - [ ] Sold-out: a full session returns **HTTP 409** `{ "error": "sold_out", "remaining": 0 }` from `/api/create-checkout-session`.
-- [ ] View source on `/` and `/greatbossworkshop/`: canonical and `og:image` use `https://roygetz.com`. Workshop shares use `/images/og-image.jpg`.
+- [x] View source on `/` and `/greatbossworkshop/`: canonical and `og:image` use `https://roygetz.com`. Workshop shares use `/images/og-image.jpg`.
 - [ ] Cancel from Stripe Checkout currently returns to `{PUBLIC_SITE_URL}/#pricing`. Pricing lives on `/greatbossworkshop/`, so confirm where that cancel link actually lands before announcing.
 
 README test cases §1–8 are the local/full-stack version of these checks.
