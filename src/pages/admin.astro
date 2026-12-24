@@ -249,62 +249,321 @@ import workshop from "../data/workshop.json";
       color: var(--report-navy);
     }
     .report-muted { color: var(--report-navy-gray); font-size: 14px; margin: 0 0 16px; }
+
+    html, body { overflow-x: hidden; }
+    #login-form {
+      max-width: 360px;
+      margin: 120px auto;
+      text-align: center;
+      padding: 0 16px;
+    }
+    #login-form h1 { margin: 0 0 16px; font-size: 24px; color: var(--report-navy); }
+    #login-form .login-lead { color: var(--report-navy-gray); margin: 0 0 24px; }
+    #password, #login-form button {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    #password {
+      border: 1px solid var(--report-blue-gray);
+      margin-bottom: 12px;
+      color: var(--report-navy);
+    }
+    #login-form button {
+      background: var(--report-orange);
+      color: white;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    #login-error { color: #991b1b; font-size: 14px; margin-top: 8px; display: none; }
+
+    #dashboard { display: none; height: 100vh; height: 100dvh; }
+    .admin-shell { display: flex; height: 100%; }
+    .admin-sidebar {
+      width: 360px;
+      min-width: 360px;
+      background: white;
+      border-right: 1px solid var(--report-blue-gray);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .admin-sidebar-head {
+      padding: 20px;
+      border-bottom: 1px solid var(--report-blue-gray);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .admin-sidebar-head h1 { font-size: 18px; margin: 0; color: var(--report-navy); }
+    .admin-sidebar-head p { font-size: 13px; color: var(--report-navy-gray); margin: 4px 0 0; }
+    #report-btn {
+      background: transparent;
+      border: 2px solid var(--report-orange);
+      color: var(--report-orange);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 40px;
+    }
+    #session-list { flex: 1; overflow-y: auto; padding: 12px; }
+    .admin-sidebar-foot {
+      padding: 12px 20px;
+      border-top: 1px solid var(--report-blue-gray);
+    }
+    .admin-sidebar-foot button {
+      background: none;
+      border: none;
+      color: var(--report-navy-gray);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 8px 0;
+      min-height: 40px;
+    }
+    .admin-main {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--report-light);
+      min-width: 0;
+    }
+    #main-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--report-navy-gray);
+      font-size: 15px;
+      padding: 24px;
+      text-align: center;
+    }
+    #main-content { display: none; padding: 28px 32px; }
+    .admin-detail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    #main-title { font-size: 20px; font-weight: 700; color: var(--report-navy); }
+    #main-subtitle { font-size: 13px; color: var(--report-navy-gray); margin-top: 4px; }
+    #export-btn {
+      background: white;
+      border: 1px solid var(--report-blue-gray);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--report-navy);
+      font-weight: 500;
+      min-height: 40px;
+    }
+    .admin-back {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: white;
+      border: 1px solid var(--report-blue-gray);
+      color: var(--report-navy);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .admin-mobile-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: white;
+      border-bottom: 1px solid var(--report-blue-gray);
+      position: sticky;
+      top: 0;
+      z-index: 3;
+    }
+    .admin-mobile-bar-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--report-navy);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .session-card {
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--report-blue-gray);
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: white;
+    }
+    .session-card-top,
+    .session-card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .session-card-badges { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .session-card-date { font-size: 15px; font-weight: 700; color: var(--report-navy); }
+    .session-card-location { font-size: 12px; color: var(--report-navy-gray); margin-top: 4px; }
+    .session-card-meta { margin-top: 6px; }
+    .session-card-seats { font-size: 12px; color: var(--report-navy-gray); }
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .attendee-table, .refund-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .attendee-table th, .refund-table th {
+      text-align: left;
+      padding: 10px 14px;
+      color: var(--report-navy-gray);
+      font-weight: 500;
+      border-bottom: 1px solid var(--report-blue-gray);
+      font-size: 12px;
+      text-transform: uppercase;
+      background: var(--report-light);
+    }
+    .attendee-table td, .refund-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--report-light);
+      font-size: 14px;
+      color: var(--report-navy);
+    }
+
+    @media (max-width: 767px) {
+      #login-form { margin: 48px auto 32px; }
+      .admin-shell { flex-direction: column; }
+      .admin-sidebar {
+        width: 100%;
+        min-width: 0;
+        flex: 1;
+        border-right: 0;
+      }
+      .admin-sidebar-head { padding: 16px; }
+      .admin-main { display: none; width: 100%; }
+      #dashboard[data-view="attendees"] .admin-sidebar,
+      #dashboard[data-view="report"] .admin-sidebar { display: none; }
+      #dashboard[data-view="attendees"] .admin-main,
+      #dashboard[data-view="report"] .admin-main {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+      }
+      #dashboard[data-view="attendees"] .admin-mobile-bar,
+      #dashboard[data-view="report"] .admin-mobile-bar { display: flex; }
+      .admin-back { display: inline-flex; }
+      #main-content { padding: 16px; flex: 1; overflow-y: auto; }
+      #report-content { padding: 16px 16px 28px; flex: 1; min-height: 0; }
+      #report-toolbar { flex-wrap: wrap; gap: 12px; }
+      .report-metrics { grid-template-columns: 1fr 1fr; }
+      .report-card-value { font-size: 22px; }
+      .report-charts { grid-template-columns: 1fr; }
+      .report-chart { padding: 14px; }
+      .report-chart-head { flex-wrap: wrap; align-items: stretch; }
+      .report-chart-switch { width: 100%; }
+      .report-switch { flex: 1; min-height: 40px; }
+      .report-chart-canvas, .report-chart-canvas.is-tall { height: 240px; }
+      .session-card-top { flex-wrap: wrap; }
+      .attendee-table, .attendee-table tbody, .attendee-table tr, .attendee-table td,
+      .refund-table, .refund-table tbody, .refund-table tr, .refund-table td {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .attendee-table, .refund-table { background: transparent; }
+      .attendee-table thead, .refund-table thead { display: none; }
+      .attendee-table tr, .refund-table tr {
+        background: white;
+        border: 1px solid var(--report-blue-gray);
+        border-radius: 12px;
+        margin-bottom: 10px;
+        padding: 8px 4px;
+      }
+      .attendee-table td, .refund-table td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 0;
+        padding: 6px 12px;
+      }
+      .attendee-table td::before, .refund-table td::before {
+        content: attr(data-label);
+        color: var(--report-navy-gray);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        flex-shrink: 0;
+      }
+      .report-table-wrap { overflow: visible; border: 0; background: transparent; }
+    }
   </style>
 </head>
 <body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#F7FAFC;color:#142233;min-height:100vh;">
 
   <!-- Login -->
-  <div id="login-form" style="max-width:360px;margin:120px auto;text-align:center;padding:0 16px;">
-    <h1 style="margin-bottom:16px;font-size:24px;">Workshop Admin</h1>
-    <p style="color:#6b7280;margin-bottom:24px;">Enter your admin password</p>
-    <input type="password" id="password" placeholder="Password" autocomplete="current-password"
-      style="display:block;width:100%;padding:12px;border:1px solid #d1d5db;border-radius:8px;font-size:16px;margin-bottom:12px;box-sizing:border-box;" />
-    <button onclick="login()"
-      style="display:block;width:100%;padding:12px;background:#f97316;color:white;border:none;border-radius:8px;font-size:16px;font-weight:600;cursor:pointer;box-sizing:border-box;">
-      Sign In
-    </button>
-    <p id="login-error" style="color:#dc2626;font-size:14px;margin-top:8px;display:none;">Invalid password. Please try again.</p>
+  <div id="login-form">
+    <h1>Workshop Admin</h1>
+    <p class="login-lead">Enter your admin password</p>
+    <input type="password" id="password" placeholder="Password" autocomplete="current-password" />
+    <button onclick="login()">Sign In</button>
+    <p id="login-error">Invalid password. Please try again.</p>
   </div>
 
   <!-- Dashboard -->
-  <div id="dashboard" style="display:none;height:100vh;">
-    <div style="display:flex;height:100%;">
+  <div id="dashboard" data-view="list" style="display:none;">
+    <div class="admin-shell">
 
       <!-- Sidebar -->
-      <div style="width:360px;min-width:360px;background:white;border-right:1px solid #e5e7eb;display:flex;flex-direction:column;overflow:hidden;">
-        <div style="padding:20px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;">
+      <div class="admin-sidebar">
+        <div class="admin-sidebar-head">
           <div>
-            <h1 style="font-size:18px;margin:0;">Workshop Sessions</h1>
-            <p style="font-size:13px;color:#6b7280;margin-top:4px;">Select a session to view attendees</p>
+            <h1>Workshop Sessions</h1>
+            <p>Select a session to view attendees</p>
           </div>
-          <button id="report-btn" onclick="toggleReport()"
-            style="background:transparent;border:2px solid #f97316;color:#f97316;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;">
-            Report
-          </button>
+          <button id="report-btn" onclick="toggleReport()">Report</button>
         </div>
-        <div id="session-list" style="flex:1;overflow-y:auto;padding:12px;">
-          <p style="text-align:center;color:#9ca3af;padding:24px 0;font-size:14px;">Loading sessions...</p>
+        <div id="session-list">
+          <p style="text-align:center;color:#445777;padding:24px 0;font-size:14px;">Loading sessions...</p>
         </div>
-        <div style="padding:12px 20px;border-top:1px solid #e5e7eb;">
-          <button onclick="logout()" style="background:none;border:none;color:#6b7280;font-size:13px;cursor:pointer;padding:4px 0;">Sign out</button>
+        <div class="admin-sidebar-foot">
+          <button onclick="logout()">Sign out</button>
         </div>
       </div>
 
       <!-- Main -->
-      <div style="flex:1;overflow-y:auto;background:#F7FAFC;">
-        <div id="main-empty" style="display:flex;align-items:center;justify-content:center;height:100%;color:#9ca3af;font-size:15px;">
+      <div class="admin-main">
+        <div class="admin-mobile-bar">
+          <button type="button" class="admin-back" onclick="showSessionList()">Back</button>
+          <div class="admin-mobile-bar-title" id="mobile-bar-title">Sessions</div>
+        </div>
+        <div id="main-empty">
           <p>Select a session to view its attendees</p>
         </div>
-        <div id="main-content" style="display:none;padding:28px 32px;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <div id="main-content">
+          <div class="admin-detail-head">
             <div>
-              <div id="main-title" style="font-size:20px;font-weight:700;"></div>
-              <div id="main-subtitle" style="font-size:13px;color:#6b7280;margin-top:4px;"></div>
+              <div id="main-title"></div>
+              <div id="main-subtitle"></div>
             </div>
-            <button id="export-btn" onclick="exportCSV()"
-              style="background:white;border:1px solid #d1d5db;padding:6px 16px;border-radius:8px;cursor:pointer;font-size:13px;color:#374151;font-weight:500;">
-              Export CSV
-            </button>
+            <button id="export-btn" onclick="exportCSV()">Export CSV</button>
           </div>
           <div id="attendee-table"></div>
         </div>
@@ -347,9 +606,35 @@ import workshop from "../data/workshop.json";
       if (e.key === 'Enter') login();
     });
 
+    function setAdminView(view) {
+      var dash = document.getElementById('dashboard');
+      if (dash && dash.setAttribute) dash.setAttribute('data-view', view);
+      var title = document.getElementById('mobile-bar-title');
+      if (!title) return;
+      if (view === 'report') title.textContent = 'Report';
+      else if (view === 'attendees') title.textContent = document.getElementById('main-title').textContent || 'Attendees';
+      else title.textContent = 'Sessions';
+    }
+
+    function showSessionList() {
+      reportMode = false;
+      currentProductId = null;
+      document.querySelectorAll('[data-product]').forEach(function(c) {
+        c.classList.remove('active');
+        c.style.borderColor = '#E5E8EB';
+        c.style.background = 'white';
+      });
+      document.getElementById('report-content').style.display = 'none';
+      document.getElementById('main-content').style.display = 'none';
+      document.getElementById('main-empty').style.display = 'flex';
+      setReportBtnStyle(false);
+      setAdminView('list');
+    }
+
     function revealDashboard() {
       document.getElementById('login-form').style.display = 'none';
       document.getElementById('dashboard').style.display = 'block';
+      setAdminView('list');
     }
 
     function failLogin(btn, originalText, message) {
@@ -424,34 +709,34 @@ import workshop from "../data/workshop.json";
         sessionsData.forEach(function(s) {
           var card = document.createElement('div');
           card.setAttribute('data-product', s.productId);
-          card.style.cssText = 'padding:14px;border-radius:10px;border:1px solid #e5e7eb;margin-bottom:8px;cursor:pointer;background:white;transition:all 0.15s;';
+          card.className = 'session-card';
 
           card.onmouseenter = function() {
             if (!card.classList.contains('active')) {
-              card.style.borderColor = '#f97316';
-              card.style.background = '#fff7ed';
+              card.style.borderColor = '#FF7900';
+              card.style.background = '#FBEDE2';
             }
           };
           card.onmouseleave = function() {
             if (!card.classList.contains('active')) {
-              card.style.borderColor = '#e5e7eb';
+              card.style.borderColor = '#E5E8EB';
               card.style.background = 'white';
             }
           };
 
           var badgeText = s.isPast ? 'Past' : (s.remaining === 0 ? 'Sold Out' : s.remaining + ' left');
-          var leftBadgeColor = s.isPast ? 'background:#f3f4f6;color:#6b7280;' : (s.remaining === 0 ? 'background:#fee2e2;color:#991b1b;' : 'background:#dbeafe;color:#1e40af;');
+          var leftBadgeColor = s.isPast ? 'background:#E5E8EB;color:#445777;' : (s.remaining === 0 ? 'background:#FBEDE2;color:#991b1b;' : 'background:#E5E8EB;color:#142233;');
 
-          card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;">'
-            + '<span style="font-size:15px;font-weight:700;color:#1a1a1a;">' + s.dateDisplay + '</span>'
-            + '<div style="display:flex;gap:4px;align-items:center;">'
-            + '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;background:#f3f4f6;color:#6b7280;">' + (s.achCount || 0) + ' ACH | ' + (s.cardCount || 0) + ' CC</span>'
-            + '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;background:#dcfce7;color:#166534;">$' + (s.revenue || 0).toLocaleString() + '</span>'
+          card.innerHTML = '<div class="session-card-top">'
+            + '<span class="session-card-date">' + s.dateDisplay + '</span>'
+            + '<div class="session-card-badges">'
+            + '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;background:#E5E8EB;color:#445777;">' + (s.achCount || 0) + ' ACH | ' + (s.cardCount || 0) + ' CC</span>'
+            + '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;background:#FBEDE2;color:#142233;">$' + (s.revenue || 0).toLocaleString() + '</span>'
             + '</div>'
             + '</div>'
-            + '<div style="font-size:12px;color:#6b7280;margin-top:4px;">' + (s.location || '') + '</div>'
-            + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">'
-            + '<span style="font-size:12px;color:#6b7280;">' + s.sold + ' / ' + s.maxSeats + ' seats' + (s.priceAchAmount ? ' · $' + s.priceAchAmount.toLocaleString() : '') + '</span>'
+            + '<div class="session-card-location">' + (s.location || '') + '</div>'
+            + '<div class="session-card-meta">'
+            + '<span class="session-card-seats">' + s.sold + ' / ' + s.maxSeats + ' seats' + (s.priceAchAmount ? ' · $' + s.priceAchAmount.toLocaleString() : '') + '</span>'
             + '<span style="display:inline-block;padding:2px 10px;border-radius:999px;font-size:10px;font-weight:600;' + leftBadgeColor + '">' + badgeText + '</span>'
             + '</div>';
 
@@ -475,11 +760,11 @@ import workshop from "../data/workshop.json";
     function setReportBtnStyle(active) {
       var btn = document.getElementById('report-btn');
       if (active) {
-        btn.style.background = '#f97316';
+        btn.style.background = '#FF7900';
         btn.style.color = 'white';
       } else {
         btn.style.background = 'transparent';
-        btn.style.color = '#f97316';
+        btn.style.color = '#FF7900';
       }
     }
 
@@ -497,11 +782,13 @@ import workshop from "../data/workshop.json";
         document.getElementById('main-content').style.display = 'none';
         document.getElementById('report-content').style.display = 'block';
         setReportBtnStyle(true);
+        setAdminView('report');
         loadReport(currentYear);
       } else {
         document.getElementById('report-content').style.display = 'none';
         document.getElementById('main-empty').style.display = 'flex';
         setReportBtnStyle(false);
+        setAdminView('list');
       }
     }
 
@@ -655,18 +942,18 @@ import workshop from "../data/workshop.json";
         html += '<p class="report-muted">No refunds recorded</p>';
       } else {
         html += '<p class="report-muted">' + refundCount + ' refund' + (refundCount !== 1 ? 's' : '') + ' totaling ' + money(refundTotal) + '</p>';
-        html += '<div class="report-table-wrap"><table class="report-table"><thead><tr>';
+        html += '<div class="report-table-wrap table-scroll"><table class="report-table refund-table"><thead><tr>';
         ['Session', 'Attendee', 'Email', 'Amount', 'Date'].forEach(function(col) {
           html += '<th>' + col + '</th>';
         });
         html += '</tr></thead><tbody>';
         refunds.forEach(function(r) {
           html += '<tr>';
-          html += '<td>' + (r.sessionDate || '\u2014') + '</td>';
-          html += '<td>' + (r.attendeeName || '\u2014') + '</td>';
-          html += '<td>' + (r.attendeeEmail || '\u2014') + '</td>';
-          html += '<td>' + money(r.amount || 0) + '</td>';
-          html += '<td>' + (r.refundDate || '\u2014') + '</td>';
+          html += '<td data-label="Session">' + (r.sessionDate || '\u2014') + '</td>';
+          html += '<td data-label="Attendee">' + (r.attendeeName || '\u2014') + '</td>';
+          html += '<td data-label="Email">' + (r.attendeeEmail || '\u2014') + '</td>';
+          html += '<td data-label="Amount">' + money(r.amount || 0) + '</td>';
+          html += '<td data-label="Date">' + (r.refundDate || '\u2014') + '</td>';
           html += '</tr>';
         });
         html += '</tbody></table></div>';
@@ -829,14 +1116,14 @@ import workshop from "../data/workshop.json";
       // Update active card styling
       document.querySelectorAll('[data-product]').forEach(function(c) {
         c.classList.remove('active');
-        c.style.borderColor = '#e5e7eb';
+        c.style.borderColor = '#E5E8EB';
         c.style.background = 'white';
       });
       var active = document.querySelector('[data-product="' + productId + '"]');
       if (active) {
         active.classList.add('active');
-        active.style.borderColor = '#f97316';
-        active.style.background = '#fff7ed';
+        active.style.borderColor = '#FF7900';
+        active.style.background = '#FBEDE2';
       }
 
       // Show main content
@@ -850,6 +1137,7 @@ import workshop from "../data/workshop.json";
       document.getElementById('main-subtitle').textContent = session
         ? (session.location || '') + ' \u00B7 ' + session.sold + ' attendees'
         : '';
+      setAdminView('attendees');
 
       var tableEl = document.getElementById('attendee-table');
       tableEl.innerHTML = '<p style="text-align:center;color:#6b7280;padding:48px 0;font-size:14px;">Loading attendees...</p>';
@@ -877,33 +1165,33 @@ import workshop from "../data/workshop.json";
 
         document.getElementById('export-btn').style.display = 'inline-block';
 
-        var html = '<table style="width:100%;border-collapse:collapse;background:white;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.05);">'
+        var html = '<div class="table-scroll"><table class="attendee-table">'
           + '<thead><tr>'
-          + '<th style="text-align:left;padding:10px 14px;color:#6b7280;font-weight:500;border-bottom:1px solid #e5e7eb;font-size:12px;text-transform:uppercase;background:#fafafa;">Name</th>'
-          + '<th style="text-align:left;padding:10px 14px;color:#6b7280;font-weight:500;border-bottom:1px solid #e5e7eb;font-size:12px;text-transform:uppercase;background:#fafafa;">Email</th>'
-          + '<th style="text-align:left;padding:10px 14px;color:#6b7280;font-weight:500;border-bottom:1px solid #e5e7eb;font-size:12px;text-transform:uppercase;background:#fafafa;">Amount</th>'
-          + '<th style="text-align:left;padding:10px 14px;color:#6b7280;font-weight:500;border-bottom:1px solid #e5e7eb;font-size:12px;text-transform:uppercase;background:#fafafa;">Method</th>'
-          + '<th style="text-align:left;padding:10px 14px;color:#6b7280;font-weight:500;border-bottom:1px solid #e5e7eb;font-size:12px;text-transform:uppercase;background:#fafafa;">Date</th>'
-          + '<th style="text-align:left;padding:10px 14px;color:#6b7280;font-weight:500;border-bottom:1px solid #e5e7eb;font-size:12px;text-transform:uppercase;background:#fafafa;">Status</th>'
+          + '<th>Name</th>'
+          + '<th>Email</th>'
+          + '<th>Amount</th>'
+          + '<th>Method</th>'
+          + '<th>Date</th>'
+          + '<th>Status</th>'
           + '</tr></thead><tbody>';
 
         currentAttendees.forEach(function(a) {
-          var statusColor = a.status === 'paid' ? '#166534' : a.status === 'refunded' ? '#991b1b' : '#6b7280';
+          var statusColor = a.status === 'paid' ? '#166534' : a.status === 'refunded' ? '#991b1b' : '#445777';
           var statusWeight = a.status === 'paid' ? 'font-weight:500;' : '';
           var refundBtn = a.status === 'paid' && a.checkoutSessionId
-            ? ' <button type="button" data-refund="' + a.checkoutSessionId + '" style="margin-left:8px;background:white;border:1px solid #d1d5db;border-radius:6px;padding:2px 8px;font-size:12px;cursor:pointer;">Refund</button>'
+            ? ' <button type="button" data-refund="' + a.checkoutSessionId + '" style="margin-left:8px;background:white;border:1px solid #E5E8EB;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;min-height:36px;">Refund</button>'
             : '';
           html += '<tr>'
-            + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + (a.name || '\u2014') + '</td>'
-            + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + (a.email || '\u2014') + '</td>'
-            + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + a.amount + '</td>'
-            + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + a.paymentMethod + '</td>'
-            + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;">' + a.date + '</td>'
-            + '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:14px;color:' + statusColor + ';' + statusWeight + '">' + a.status + refundBtn + '</td>'
+            + '<td data-label="Name">' + (a.name || '\u2014') + '</td>'
+            + '<td data-label="Email">' + (a.email || '\u2014') + '</td>'
+            + '<td data-label="Amount">' + a.amount + '</td>'
+            + '<td data-label="Method">' + a.paymentMethod + '</td>'
+            + '<td data-label="Date">' + a.date + '</td>'
+            + '<td data-label="Status" style="color:' + statusColor + ';' + statusWeight + '">' + a.status + refundBtn + '</td>'
             + '</tr>';
         });
 
-        html += '</tbody></table>';
+        html += '</tbody></table></div>';
         tableEl.innerHTML = html;
         tableEl.querySelectorAll('[data-refund]').forEach(function(btn) {
           btn.addEventListener('click', function() {
