@@ -114,26 +114,7 @@
       "answer": "Workshops are capped at 40 attendees to ensure a hands-on, interactive experience with plenty of time for individual questions and discussion."
     }
   ],
-  "testimonials": [
-    {
-      "quote": "This workshop completely changed how I lead my team. The Quarterly Conversations framework alone was worth the investment.",
-      "author": "Workshop Attendee",
-      "title": "CEO",
-      "type": "text"
-    },
-    {
-      "quote": "Roy's energy is contagious. I left with a clear action plan and the confidence to implement it. My team noticed the difference within weeks.",
-      "author": "Workshop Attendee",
-      "title": "VP of Operations",
-      "type": "text"
-    },
-    {
-      "quote": "I've been managing people for 20 years and still learned more in one day than I did in years of trial and error.",
-      "author": "Workshop Attendee",
-      "title": "Director of Engineering",
-      "type": "text"
-    }
-  ],
+  "testimonials": [],
   "meta": {
     "description": "Work alongside an EOS Implementer and other bosses to learn how to develop more accountable, high-performing teams. Led by Roy Getz, Expert EOS Implementer with 700+ sessions.",
     "ogImage": "/images/og-image.jpg"
