@@ -173,7 +173,7 @@ README test cases §1–8 are the local/full-stack version of these checks.
 
 ## 9. Content before announcing
 
-- [ ] Replace placeholder testimonials in `src/data/workshop.json`. Current quotes are attributed to “Workshop Attendee”.
+- [x] Placeholder testimonials were removed in PR 38. Real quotes can be added to `src/data/workshop.json` later.
 - [ ] Set `startDate` in `workshop.json` to the next public workshop datetime (JSON-LD on `/greatbossworkshop/` uses it).
 - [ ] Proof live Stripe dates, prices, `max_seats`, and locations against what Roy is actually running.
 - [ ] Confirm `EMAIL_FROM` display name and reply-to in a real inbox.
