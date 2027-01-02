@@ -1,7 +1,19 @@
 import { Resend } from "resend";
 import workshop from "../../../src/data/workshop.json";
+import type { GhlPurchasePayload } from "../../../src/lib/ghl-payload.js";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+
+const DEFAULT_EMAIL_FROM = "Great Boss Workshop <workshop@greatbossworkshop.com>";
+const DEFAULT_GHL_FAILURE_EMAIL = "agetz.51@gmail.com";
+
+function emailFrom(): string {
+  return process.env.EMAIL_FROM || DEFAULT_EMAIL_FROM;
+}
+
+function ghlAlertRecipient(): string {
+  return process.env.GHL_FAILURE_EMAIL || DEFAULT_GHL_FAILURE_EMAIL;
+}
 
 function generateICS(options: {
   date: string;
@@ -147,7 +159,7 @@ export async function sendConfirmationEmail(session: {
   }
 
   await resend.emails.send({
-    from: process.env.EMAIL_FROM || "Great Boss Workshop <workshop@greatbossworkshop.com>",
+    from: emailFrom(),
     replyTo: process.env.EMAIL_REPLY_TO || undefined,
     to: email,
     subject: `You're registered for the ${workshop.title} on ${dateDisplay}!`,
@@ -220,4 +232,30 @@ export async function sendConfirmationEmail(session: {
   });
 
   console.log("Confirmation email sent to", email, "for session", dateDisplay);
+}
+
+export async function sendGhlFailureAlert(options: {
+  sessionId: string;
+  buyerEmail: string;
+  reason: string;
+}): Promise<void> {
+  await resend.emails.send({
+    from: emailFrom(),
+    to: ghlAlertRecipient(),
+    subject: `GoHighLevel purchase post failed (${options.sessionId})`,
+    text: [
+      `Session id: ${options.sessionId}`,
+      `Buyer email: ${options.buyerEmail}`,
+      `Reason: ${options.reason}`,
+    ].join("\n"),
+  });
+}
+
+export async function sendGhlSuccessPayloadCopy(payload: GhlPurchasePayload): Promise<void> {
+  await resend.emails.send({
+    from: emailFrom(),
+    to: ghlAlertRecipient(),
+    subject: `GoHighLevel purchase payload (${payload.stripe_checkout_session_id})`,
+    text: JSON.stringify(payload, null, 2),
+  });
 }
